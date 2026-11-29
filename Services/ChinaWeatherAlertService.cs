@@ -20,7 +20,7 @@ public sealed class WeatherAlertResult
 public sealed class ChinaWeatherAlertService
 {
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(5);
-    private static readonly HttpClient SharedClient = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient SharedClient = new() { Timeout = TimeSpan.FromSeconds(4) };
     private readonly HttpClient _client;
     private readonly string _cacheDirectory;
     private readonly Func<DateTimeOffset> _now;

@@ -61,9 +61,9 @@ public partial class App : Application
         };
         _trayIcon.MouseUp += (_, args) =>
         {
-            if (args.Button == Forms.MouseButtons.Right) ShowTrayMenu();
+            if (args.Button == Forms.MouseButtons.Right) Dispatcher.InvokeAsync(ShowTrayMenu);
         };
-        _trayIcon.DoubleClick += (_, _) => WidgetCatalog.Open(WidgetCatalog.Groups[0][0]);
+        _trayIcon.DoubleClick += (_, _) => Dispatcher.InvokeAsync(() => WidgetCatalog.Open(WidgetCatalog.Groups[0][0]));
     }
 
     private ContextMenu BuildTrayMenu()

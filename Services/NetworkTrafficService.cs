@@ -126,7 +126,7 @@ public sealed class NetworkTrafficService : IDisposable
             {
                 try
                 {
-                    IPv4InterfaceStatistics statistics = networkInterface.GetIPv4Statistics();
+                    IPInterfaceStatistics statistics = networkInterface.GetIPStatistics();
                     samples.Add(new InterfaceSample(
                         networkInterface.Id,
                         networkInterface.Name,

@@ -92,28 +92,39 @@ public partial class NetworkTrafficWidgetWindow : Window
         _isRefreshing = true;
         try
         {
-            NetworkTrafficSnapshot snapshot = await Task.Run(_trafficService.Sample);
+            NetworkTrafficSnapshot snapshot = await Task.Run(_trafficService.Sample).ConfigureAwait(false);
             if (_isClosed)
             {
                 return;
             }
 
-            DownloadText.Text = FormatRate(snapshot.DownloadBytesPerSecond);
-            UploadText.Text = FormatRate(snapshot.UploadBytesPerSecond);
-            SessionTotalText.Text = $"Session  D {FormatBytes(snapshot.SessionReceivedBytes)}  U {FormatBytes(snapshot.SessionSentBytes)}";
-            AdapterText.Text = snapshot.IsAvailable ? snapshot.AdapterName : "No active network";
-            StatusText.Text = snapshot.IsAvailable ? "LIVE" : "OFFLINE";
-            StatusDot.Opacity = snapshot.IsAvailable ? 1 : 0.3;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (_isClosed) return;
+                DownloadText.Text = FormatRate(snapshot.DownloadBytesPerSecond);
+                UploadText.Text = FormatRate(snapshot.UploadBytesPerSecond);
+                SessionTotalText.Text = $"Session  D {FormatBytes(snapshot.SessionReceivedBytes)}  U {FormatBytes(snapshot.SessionSentBytes)}";
+                AdapterText.Text = snapshot.IsAvailable ? snapshot.AdapterName : "No active network";
+                AdapterText.ToolTip = null;
+                StatusText.Text = snapshot.IsAvailable ? "LIVE" : "OFFLINE";
+                StatusDot.Opacity = snapshot.IsAvailable ? 1 : 0.3;
+            });
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"NetworkTraffic refresh failed: {ex}");
             if (!_isClosed)
             {
-                DownloadText.Text = "--";
-                UploadText.Text = "--";
-                AdapterText.Text = "Unavailable";
-                StatusText.Text = "OFFLINE";
-                StatusDot.Opacity = 0.3;
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (_isClosed) return;
+                    DownloadText.Text = "--";
+                    UploadText.Text = "--";
+                    AdapterText.Text = "Unavailable";
+                    AdapterText.ToolTip = ex.Message;
+                    StatusText.Text = "OFFLINE";
+                    StatusDot.Opacity = 0.3;
+                });
             }
         }
         finally
