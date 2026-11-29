@@ -11,13 +11,13 @@ namespace TimeWidget;
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _timer;
-    private readonly IFolderWidgetWindowFactory _folderWidgetWindowFactory = new FolderWidgetWindowFactory();
     private WidgetSettings _settings = new();
     private bool _isLoaded;
 
     public MainWindow()
     {
         InitializeComponent();
+        WidgetCatalog.AddLaunchItems(OpenWidgetsMenuItem, e => e.WindowType != typeof(MainWindow));
 
         _timer = new DispatcherTimer
         {
@@ -99,84 +99,6 @@ public partial class MainWindow : Window
         Close();
     }
 
-    private void OpenFilesMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        FolderWidgetWindow folderWidgetWindow = _folderWidgetWindowFactory.Create();
-        folderWidgetWindow.Show();
-    }
-
-    private void OpenMediaMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        MediaWidgetWindow mediaWidgetWindow = new();
-        mediaWidgetWindow.Show();
-    }
-
-    private void OpenWeatherMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        WeatherWidgetWindow weatherWidgetWindow = new();
-        weatherWidgetWindow.Show();
-    }
-
-    private void OpenAlarmTimerMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        AlarmTimerWidgetWindow alarmTimerWidgetWindow = new();
-        alarmTimerWidgetWindow.Show();
-    }
-
-    private void OpenAiSearchMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        AiSearchWidgetWindow aiSearchWidgetWindow = new();
-        aiSearchWidgetWindow.Show();
-    }
-
-    private void OpenCalendarMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        CalendarWidgetWindow calendarWidgetWindow = new();
-        calendarWidgetWindow.Show();
-    }
-
-    private void OpenScheduleMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        ScheduleWidgetWindow scheduleWidgetWindow = new();
-        scheduleWidgetWindow.Show();
-    }
-
-    private void OpenVpnMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        VpnWidgetWindow vpnWidgetWindow = new();
-        vpnWidgetWindow.Show();
-    }
-
-    private void OpenQuickSettingsMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        SettingsWidgetWindow settingsWidgetWindow = new();
-        settingsWidgetWindow.Show();
-    }
-
-    private void OpenPerformanceMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        PerformanceWidgetWindow performanceWidgetWindow = new();
-        performanceWidgetWindow.Show();
-    }
-
-    private void OpenNetworkTrafficMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        NetworkTrafficWidgetWindow networkTrafficWidgetWindow = new();
-        networkTrafficWidgetWindow.Show();
-    }
-
-    private void OpenAudioControlMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        AudioControlWidgetWindow audioControlWidgetWindow = new();
-        audioControlWidgetWindow.Show();
-    }
-
-    private void OpenFinanceMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        FinanceWidgetWindow financeWidgetWindow = new();
-        financeWidgetWindow.Show();
-    }
-
     private void UpdateClock()
     {
         DateTime now = DateTime.Now;
@@ -189,6 +111,7 @@ public partial class MainWindow : Window
         DateText.Text = $"{datePrefix}{weekday}";
         DateText.HighlightStart = datePrefix.Length;
         DateText.HighlightLength = Math.Min(4, weekday.Length);
+        WeekInfoText.Text = $"W{ISOWeek.GetWeekOfYear(now):00} · D{now.DayOfYear:000}";
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -204,8 +127,8 @@ public partial class MainWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 280;
-        MinHeight = 140;
+        MinWidth = 292;
+        MinHeight = 152;
         ResizeMode = _settings.IsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 

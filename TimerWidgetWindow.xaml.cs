@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Media;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -16,8 +17,6 @@ public partial class TimerWidgetWindow : Window
 {
     private readonly DispatcherTimer _uiTimer;
     private readonly Stopwatch _stopwatch = new();
-    private readonly SolidColorBrush _normalBackground = new(Color.FromRgb(0x1F, 0x1E, 0x33));
-    private readonly SolidColorBrush _accentBackground = new(Color.FromRgb(0x27, 0x31, 0x42));
     private WidgetSettings _settings = new();
     private TimerWidgetMode _mode = TimerWidgetMode.Stopwatch;
     private TimeSpan _timerDuration = TimeSpan.FromMinutes(25);
@@ -52,6 +51,7 @@ public partial class TimerWidgetWindow : Window
         RestorePosition();
         ApplyMode();
         UpdateUi();
+        UpdateActionButtons();
         _uiTimer.Start();
     }
 
@@ -118,6 +118,7 @@ public partial class TimerWidgetWindow : Window
         if (_mode == TimerWidgetMode.Stopwatch)
         {
             _stopwatch.Start();
+            UpdateActionButtons();
             return;
         }
 
@@ -129,6 +130,7 @@ public partial class TimerWidgetWindow : Window
         if (_mode == TimerWidgetMode.Stopwatch)
         {
             _stopwatch.Stop();
+            UpdateActionButtons();
             return;
         }
 
@@ -136,6 +138,7 @@ public partial class TimerWidgetWindow : Window
         {
             _remainingWhenPaused = GetRemainingTime();
             _timerEndTime = null;
+            UpdateActionButtons();
         }
     }
 
@@ -167,18 +170,21 @@ public partial class TimerWidgetWindow : Window
     private void FiveMinutesButton_Click(object sender, RoutedEventArgs e)
     {
         SetTimerDuration(5);
+        UpdateActionButtons();
         SaveSettings();
     }
 
     private void TwentyFiveMinutesButton_Click(object sender, RoutedEventArgs e)
     {
         SetTimerDuration(25);
+        UpdateActionButtons();
         SaveSettings();
     }
 
     private void FortyFiveMinutesButton_Click(object sender, RoutedEventArgs e)
     {
         SetTimerDuration(45);
+        UpdateActionButtons();
         SaveSettings();
     }
 
@@ -201,7 +207,8 @@ public partial class TimerWidgetWindow : Window
         }
 
         _timerEndTime = DateTime.Now + _remainingWhenPaused;
-        RootCard.Background = _normalBackground;
+        ResetFlashState();
+        UpdateActionButtons();
         SaveSettings();
     }
 
@@ -217,10 +224,11 @@ public partial class TimerWidgetWindow : Window
         {
             ApplyMinutesFromInput();
             _timerEndTime = null;
-            RootCard.Background = _normalBackground;
+            ResetFlashState();
         }
 
         UpdateUi();
+        UpdateActionButtons();
         SaveSettings();
     }
 
@@ -232,8 +240,35 @@ public partial class TimerWidgetWindow : Window
         TimerShortcutPanel.Visibility = isStopwatch ? Visibility.Collapsed : Visibility.Visible;
         LapButton.Visibility = isStopwatch ? Visibility.Visible : Visibility.Collapsed;
 
-        StopwatchModeButton.Foreground = isStopwatch ? FindBrush("AccentText") : FindBrush("PrimaryText");
-        TimerModeButton.Foreground = isStopwatch ? FindBrush("PrimaryText") : FindBrush("AccentText");
+        Brush activeBackground = FindBrush("ChipHoverBrush");
+        Brush activeBorder = FindBrush("AccentStrokeBrush");
+        Brush activeForeground = FindBrush("TextPrimaryBrush");
+        Brush inactiveBackground = FindBrush("ChipBrush");
+        Brush inactiveBorder = FindBrush("StrokeBrush");
+        Brush inactiveForeground = FindBrush("TextSecondaryBrush");
+
+        StopwatchModeButton.Background = isStopwatch ? activeBackground : inactiveBackground;
+        StopwatchModeButton.BorderBrush = isStopwatch ? activeBorder : inactiveBorder;
+        StopwatchModeButton.Foreground = isStopwatch ? activeForeground : inactiveForeground;
+
+        TimerModeButton.Background = isStopwatch ? inactiveBackground : activeBackground;
+        TimerModeButton.BorderBrush = isStopwatch ? inactiveBorder : activeBorder;
+        TimerModeButton.Foreground = isStopwatch ? inactiveForeground : activeForeground;
+
+        UpdateActionButtons();
+    }
+
+    private void UpdateActionButtons()
+    {
+        bool isRunning = _mode == TimerWidgetMode.Stopwatch
+            ? _stopwatch.IsRunning
+            : _timerEndTime.HasValue;
+
+        Style defaultStyle = (Style)FindResource(typeof(Button));
+        Style accentStyle = (Style)FindResource("AccentButtonStyle");
+
+        StartButton.Style = isRunning ? defaultStyle : accentStyle;
+        PauseButton.Style = isRunning ? accentStyle : defaultStyle;
     }
 
     private void UpdateUi()
@@ -255,8 +290,14 @@ public partial class TimerWidgetWindow : Window
 
         if (_flashTicksRemaining > 0)
         {
-            RootCard.Background = _flashTicksRemaining % 2 == 0 ? _accentBackground : _normalBackground;
+            bool highlight = _flashTicksRemaining % 2 == 0;
+            RootCard.BorderBrush = FindBrush(highlight ? "AccentBrush" : "SpecularStrokeBrush");
+            TimerDisplayText.Foreground = FindBrush(highlight ? "AccentBrush" : "TextPrimaryBrush");
             _flashTicksRemaining--;
+            if (_flashTicksRemaining == 0)
+            {
+                ResetFlashState();
+            }
         }
     }
 
@@ -265,8 +306,16 @@ public partial class TimerWidgetWindow : Window
         _timerEndTime = null;
         _remainingWhenPaused = TimeSpan.Zero;
         TimerDisplayText.Text = "Done";
+        UpdateActionButtons();
         SystemSounds.Exclamation.Play();
         _flashTicksRemaining = 6;
+    }
+
+    private void ResetFlashState()
+    {
+        _flashTicksRemaining = 0;
+        RootCard.BorderBrush = FindBrush("SpecularStrokeBrush");
+        TimerDisplayText.Foreground = FindBrush("TextPrimaryBrush");
     }
 
     private TimeSpan GetRemainingTime()

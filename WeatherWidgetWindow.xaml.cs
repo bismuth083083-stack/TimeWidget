@@ -258,6 +258,23 @@ public partial class WeatherWidgetWindow : Window
 
         CityText.Text = snapshot.CityName;
         UpdatedText.Text = $"Updated {snapshot.UpdatedAt.LocalDateTime.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+        WeatherDayInfo? today = snapshot.Days.FirstOrDefault();
+        if (today is not null)
+        {
+            HeroTempText.Text = $"{today.HighTemp}°";
+            HeroRangeText.Text = $"/ {today.LowTemp}°";
+            HeroConditionText.Text = $"{today.WeatherText} · Humidity {today.Humidity}%";
+            HeroWeatherIcon.WeatherText = today.WeatherText;
+            HeroWeatherIcon.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            HeroTempText.Text = "--°";
+            HeroRangeText.Text = string.Empty;
+            HeroConditionText.Text = string.Empty;
+            HeroWeatherIcon.Visibility = Visibility.Collapsed;
+        }
+
         DaysItemsControl.ItemsSource = snapshot.Days;
         ApplyAlerts(_currentAlerts, _currentAlert);
         if (_currentAlerts.Count == 0 && !snapshot.AlertsAreCurrent)
@@ -290,6 +307,7 @@ public partial class WeatherWidgetWindow : Window
         WeatherAlertInfo primary = alerts.FirstOrDefault() ?? fallback;
         AlertBar.Background = GetAlertBackgroundBrush(primary.Level);
         AlertBar.BorderBrush = GetAlertBorderBrush(primary.Level);
+        AlertAccentBar.Background = GetAlertMarkerBrush(primary.Level);
 
         Brush foreground = GetAlertForegroundBrush(primary.Level);
         AlertTypesText.Foreground = foreground;
@@ -356,6 +374,7 @@ public partial class WeatherWidgetWindow : Window
             MenuItem item = new()
             {
                 Header = $"{GetAlertType(alert)}  ·  {alert.LocationName}",
+                Icon = "\uE7BA",
                 Foreground = GetAlertForegroundBrush(alert.Level),
                 ToolTip = alert.Description
             };
@@ -423,44 +442,58 @@ public partial class WeatherWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 320;
-        MinHeight = 260;
+        MinWidth = 332;
+        MinHeight = 396;
         ResizeMode = _settings.WeatherIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 
+    private static Brush GetResourceBrush(string key) => (Brush)Application.Current.FindResource(key);
+
     private static Brush GetAlertBackgroundBrush(AlertLevel level)
     {
-        return new SolidColorBrush(level switch
+        return level switch
         {
-            AlertLevel.Blue => Color.FromRgb(0x18, 0x3A, 0x5A),
-            AlertLevel.Yellow => Color.FromRgb(0x4A, 0x3D, 0x18),
-            AlertLevel.Orange => Color.FromRgb(0x51, 0x30, 0x18),
-            AlertLevel.Red => Color.FromRgb(0x55, 0x1F, 0x28),
-            _ => Color.FromRgb(0x27, 0x31, 0x42)
-        });
+            AlertLevel.Blue => new SolidColorBrush(Color.FromArgb(0x24, 0x5A, 0xC8, 0xFA)),
+            AlertLevel.Yellow => new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xC5, 0x3D)),
+            AlertLevel.Orange => new SolidColorBrush(Color.FromArgb(0x29, 0xFF, 0x8A, 0x3D)),
+            AlertLevel.Red => GetResourceBrush("AccentSoftBrush"),
+            _ => GetResourceBrush("ChipBrush")
+        };
     }
 
     private static Brush GetAlertForegroundBrush(AlertLevel level)
     {
-        return new SolidColorBrush(level switch
+        return level switch
         {
-            AlertLevel.Blue => Color.FromRgb(0xB9, 0xE4, 0xFF),
-            AlertLevel.Yellow => Color.FromRgb(0xFF, 0xE6, 0xA3),
-            AlertLevel.Orange => Color.FromRgb(0xFF, 0xD0, 0xA3),
-            AlertLevel.Red => Color.FromRgb(0xFF, 0xD0, 0xD6),
-            _ => Color.FromRgb(0xAA, 0xB8, 0xC8)
-        });
+            AlertLevel.Blue => GetResourceBrush("InfoBrush"),
+            AlertLevel.Yellow => GetResourceBrush("WarningBrush"),
+            AlertLevel.Orange => new SolidColorBrush(Color.FromRgb(0xFF, 0xA2, 0x5B)),
+            AlertLevel.Red => GetResourceBrush("AccentText"),
+            _ => GetResourceBrush("TextSecondaryBrush")
+        };
     }
 
     private static Brush GetAlertBorderBrush(AlertLevel level)
     {
-        return new SolidColorBrush(level switch
+        return level switch
         {
-            AlertLevel.Blue => Color.FromRgb(0x2E, 0x7D, 0xB8),
-            AlertLevel.Yellow => Color.FromRgb(0xC4, 0x9A, 0x2C),
-            AlertLevel.Orange => Color.FromRgb(0xD5, 0x79, 0x2A),
-            AlertLevel.Red => Color.FromRgb(0xD8, 0x4A, 0x5C),
-            _ => Color.FromRgb(0x3A, 0x46, 0x58)
-        });
+            AlertLevel.Blue => new SolidColorBrush(Color.FromArgb(0x66, 0x5A, 0xC8, 0xFA)),
+            AlertLevel.Yellow => new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xC5, 0x3D)),
+            AlertLevel.Orange => new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0x8A, 0x3D)),
+            AlertLevel.Red => GetResourceBrush("AccentStrokeBrush"),
+            _ => GetResourceBrush("StrokeBrush")
+        };
+    }
+
+    private static Brush GetAlertMarkerBrush(AlertLevel level)
+    {
+        return level switch
+        {
+            AlertLevel.Blue => GetResourceBrush("InfoBrush"),
+            AlertLevel.Yellow => GetResourceBrush("WarningBrush"),
+            AlertLevel.Orange => new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x3D)),
+            AlertLevel.Red => GetResourceBrush("AccentBrush"),
+            _ => GetResourceBrush("AccentBrush")
+        };
     }
 }

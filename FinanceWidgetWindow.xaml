@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Finance"
-        Width="360"
-        Height="520"
+        Width="372"
+        Height="532"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -17,103 +17,70 @@
         <ContextMenu>
             <MenuItem x:Name="TopmostMenuItem"
                       Header="置顶"
+                      Icon="&#xE718;"
                       IsCheckable="True"
                       IsChecked="True"
                       Click="TopmostMenuItem_Click" />
             <MenuItem x:Name="LockMenuItem"
                       Header="锁定位置"
+                      Icon="&#xE72E;"
                       IsCheckable="True"
                       Click="LockMenuItem_Click" />
             <Separator />
             <MenuItem Header="新增记录"
+                      Icon="&#xE710;"
                       Click="AddRecordMenuItem_Click" />
             <MenuItem Header="导出数据"
+                      Icon="&#xE74E;"
                       Click="ExportMenuItem_Click" />
-            <MenuItem Header="退出"
+            <Separator />
+            <MenuItem Header="关闭小部件"
+                      Icon="&#xE711;"
                       Click="ExitMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>
 
     <Window.Resources>
-        <ResourceDictionary>
-        <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="FinanceControls.xaml" />
-        </ResourceDictionary.MergedDictionaries>
-        <SolidColorBrush x:Key="MainBackground" Color="#1F1E33" />
-        <SolidColorBrush x:Key="SecondaryBackground" Color="#273142" />
-        <SolidColorBrush x:Key="HoverBackground" Color="#303B4F" />
-        <SolidColorBrush x:Key="SelectedBackground" Color="#36506C" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#EAF3FF" />
-        <SolidColorBrush x:Key="SecondaryText" Color="#AAB8C8" />
-        <SolidColorBrush x:Key="MutedText" Color="#7F8EA3" />
-        <SolidColorBrush x:Key="AccentText" Color="#A7D8FF" />
-        <SolidColorBrush x:Key="IncomeText" Color="#7BD88F" />
-        <SolidColorBrush x:Key="ExpenseText" Color="#FF9B9B" />
-        <SolidColorBrush x:Key="WarningText" Color="#FFCC7A" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#3A4658" />
-
-        <Style x:Key="FinanceButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="9,5" />
-            <Setter Property="FontFamily" Value="MiSans" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="11">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource HoverBackground}" />
-                            </Trigger>
-                            <Trigger Property="Tag" Value="Selected">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource SelectedBackground}" />
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{StaticResource AccentText}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="FinanceTabButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,6" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Selected">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccentText}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
-        <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource FinanceButtonStyle}">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="28" />
+        <Style x:Key="FinanceRowItemStyle"
+               TargetType="ListBoxItem"
+               BasedOn="{StaticResource {x:Type ListBoxItem}}">
             <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,7" />
         </Style>
-
-        <Style TargetType="ComboBox" BasedOn="{StaticResource FinanceComboBoxStyle}">
-            <Setter Property="Height" Value="30" />
-        </Style>
-        </ResourceDictionary>
     </Window.Resources>
 
-    <Border Margin="8"
-            CornerRadius="22"
-            Background="{StaticResource MainBackground}"
-            BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="1"
-            Padding="16">
+    <Border Style="{StaticResource WidgetCard}" Padding="16">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="36" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0">
+            <StackPanel Grid.Row="0"
+                        Margin="0,0,0,12"
+                        Orientation="Horizontal">
+                <Border Style="{StaticResource AccentMarker}" />
+                <TextBlock Margin="10,0,0,0"
+                           Style="{StaticResource WidgetTitleText}"
+                           FontSize="17"
+                           Text="Finance" />
+            </StackPanel>
+
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -121,49 +88,70 @@
                 <Button x:Name="TransactionsTabButton"
                         Grid.Column="0"
                         Content="Transactions"
-                        Style="{StaticResource FinanceButtonStyle}"
+                        Style="{StaticResource FinanceTabButtonStyle}"
                         Click="TransactionsTabButton_Click" />
                 <Button x:Name="PurchaseTabButton"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Content="Purchase Plan"
-                        Style="{StaticResource FinanceButtonStyle}"
+                        Style="{StaticResource FinanceTabButtonStyle}"
                         Click="PurchaseTabButton_Click" />
             </Grid>
 
             <Grid x:Name="TransactionsPanel"
-                  Grid.Row="1"
+                  Grid.Row="2"
                   Margin="0,12,0,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="76" />
-                    <RowDefinition Height="36" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="38" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <UniformGrid Grid.Row="0" Columns="3">
-                    <Border Margin="0,0,6,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="0,0,5,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Income" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="MonthIncomeText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="15" Foreground="{StaticResource IncomeText}" Text="¥0.00" />
+                            <TextBlock Text="Income" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="MonthIncomeText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="15"
+                                       Foreground="{StaticResource SuccessBrush}"
+                                       Text="¥0.00" />
                         </StackPanel>
                     </Border>
-                    <Border Margin="3,0,3,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="2.5,0,2.5,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Expense" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="MonthExpenseText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="15" Foreground="{StaticResource ExpenseText}" Text="¥0.00" />
+                            <TextBlock Text="Expense" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="MonthExpenseText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="15"
+                                       Foreground="{DynamicResource AccentText}"
+                                       Text="¥0.00" />
                         </StackPanel>
                     </Border>
-                    <Border Margin="6,0,0,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="5,0,0,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Balance" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="MonthBalanceText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="15" Foreground="{StaticResource AccentText}" Text="¥0.00" />
+                            <TextBlock Text="Balance" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="MonthBalanceText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="15"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Text="¥0.00" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
 
-                <Grid Grid.Row="1">
+                <Grid Grid.Row="1" Margin="0,10,0,8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="118" />
+                        <ColumnDefinition Width="120" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="TransactionFilterComboBox"
@@ -173,57 +161,76 @@
                                Grid.Column="1"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}" />
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" />
                 </Grid>
 
                 <Grid Grid.Row="2">
                     <TextBlock x:Name="NoTransactionsText"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="13"
+                               Foreground="{StaticResource TextMutedBrush}"
                                Text="No records" />
                     <ListBox x:Name="TransactionsListBox"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             HorizontalContentAlignment="Stretch"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource FinanceRowItemStyle}"
                              MouseDoubleClick="TransactionsListBox_MouseDoubleClick">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-                            </Style>
-                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Margin="0,0,0,7"
-                                        Padding="11,9"
-                                        Background="{StaticResource SecondaryBackground}"
-                                        BorderBrush="{StaticResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="14">
+                                <Border Padding="11,9"
+                                        Style="{StaticResource GlassChip}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock FontFamily="MiSans" FontWeight="Bold" FontSize="13" Foreground="{StaticResource PrimaryText}" Text="{Binding Category}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Margin="0,4,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="11" Foreground="{StaticResource SecondaryText}" Text="{Binding DetailText}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontFamily="{StaticResource UiFont}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="13"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       Text="{Binding Category}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontFamily="{StaticResource UiFont}"
+                                                       FontSize="11.5"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       Text="{Binding DetailText}"
+                                                       TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0" FontFamily="MiSans" FontWeight="Bold" FontSize="14" Foreground="{Binding AmountBrush}" Text="{Binding SignedAmountText}" />
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Button Content="E" CommandParameter="{Binding Id}" Style="{StaticResource IconButtonStyle}" Click="EditTransactionButton_Click" />
-                                            <Button Margin="5,0,0,0" Content="X" CommandParameter="{Binding Id}" Background="#55FF9B9B" Foreground="{StaticResource ExpenseText}" Style="{StaticResource IconButtonStyle}" Click="DeleteTransactionButton_Click" />
+                                        <TextBlock Grid.Column="1"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0"
+                                                   Style="{StaticResource DisplayNumberText}"
+                                                   FontSize="14.5"
+                                                   Foreground="{Binding AmountBrush}"
+                                                   Text="{Binding SignedAmountText}" />
+                                        <StackPanel Grid.Column="2"
+                                                    Orientation="Horizontal"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center">
+                                            <Button Content="&#xE70F;"
+                                                    ToolTip="编辑"
+                                                    Width="28"
+                                                    Height="28"
+                                                    FontSize="12"
+                                                    CommandParameter="{Binding Id}"
+                                                    Style="{StaticResource IconButtonStyle}"
+                                                    Click="EditTransactionButton_Click" />
+                                            <Button Margin="5,0,0,0"
+                                                    Content="&#xE74D;"
+                                                    ToolTip="删除"
+                                                    Width="28"
+                                                    Height="28"
+                                                    FontSize="12"
+                                                    CommandParameter="{Binding Id}"
+                                                    Background="{DynamicResource AccentSoftBrush}"
+                                                    Foreground="{DynamicResource AccentText}"
+                                                    Style="{StaticResource IconButtonStyle}"
+                                                    Click="DeleteTransactionButton_Click" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -238,45 +245,71 @@
                         <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Button Content="Add Income" Foreground="{StaticResource IncomeText}" Style="{StaticResource FinanceButtonStyle}" Click="AddIncomeButton_Click" />
-                    <Button Grid.Column="2" Content="Add Expense" Foreground="{StaticResource ExpenseText}" Style="{StaticResource FinanceButtonStyle}" Click="AddExpenseButton_Click" />
+                    <Button Content="Add Income"
+                            Foreground="{StaticResource SuccessBrush}"
+                            Click="AddIncomeButton_Click" />
+                    <Button Grid.Column="2"
+                            Content="Add Expense"
+                            Foreground="{DynamicResource AccentText}"
+                            Click="AddExpenseButton_Click" />
                 </Grid>
             </Grid>
 
             <Grid x:Name="PurchasePanel"
-                  Grid.Row="1"
+                  Grid.Row="2"
                   Margin="0,12,0,0"
                   Visibility="Collapsed">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="76" />
-                    <RowDefinition Height="36" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="38" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <UniformGrid Grid.Row="0" Columns="3">
-                    <Border Margin="0,0,6,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="0,0,5,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Pending" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="PendingCountText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="18" Foreground="{StaticResource AccentText}" Text="0" />
+                            <TextBlock Text="Pending" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="PendingCountText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="18"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Text="0" />
                         </StackPanel>
                     </Border>
-                    <Border Margin="3,0,3,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="2.5,0,2.5,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Estimate" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="EstimatedTotalText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="15" Foreground="{StaticResource WarningText}" Text="¥0.00" />
+                            <TextBlock Text="Estimate" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="EstimatedTotalText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="15"
+                                       Foreground="{StaticResource WarningBrush}"
+                                       Text="¥0.00" />
                         </StackPanel>
                     </Border>
-                    <Border Margin="6,0,0,0" Padding="10" Background="{StaticResource SecondaryBackground}" CornerRadius="14" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border Margin="5,0,0,0"
+                            Padding="10"
+                            Style="{StaticResource GlassChip}">
                         <StackPanel>
-                            <TextBlock Text="Bought" FontFamily="MiSans" FontWeight="Bold" Foreground="{StaticResource SecondaryText}" />
-                            <TextBlock x:Name="PurchasedCountText" Margin="0,8,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="18" Foreground="{StaticResource IncomeText}" Text="0" />
+                            <TextBlock Text="Bought" Style="{StaticResource EyebrowText}" />
+                            <TextBlock x:Name="PurchasedCountText"
+                                       Margin="0,6,0,0"
+                                       Style="{StaticResource DisplayNumberText}"
+                                       FontSize="18"
+                                       Foreground="{StaticResource SuccessBrush}"
+                                       Text="0" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
 
-                <Grid Grid.Row="1">
+                <Grid Grid.Row="1" Margin="0,10,0,8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="132" />
+                        <ColumnDefinition Width="134" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="PurchaseFilterComboBox"
@@ -286,60 +319,85 @@
                                Grid.Column="1"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}" />
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" />
                 </Grid>
 
                 <Grid Grid.Row="2">
                     <TextBlock x:Name="NoPurchaseText"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="13"
+                               Foreground="{StaticResource TextMutedBrush}"
                                Text="No purchase plans" />
                     <ListBox x:Name="PurchaseListBox"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             HorizontalContentAlignment="Stretch"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource FinanceRowItemStyle}"
                              MouseDoubleClick="PurchaseListBox_MouseDoubleClick">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-                            </Style>
-                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Margin="0,0,0,7"
-                                        Padding="11,9"
+                                <Border Padding="11,9"
                                         Opacity="{Binding RowOpacity}"
-                                        Background="{StaticResource SecondaryBackground}"
-                                        BorderBrush="{StaticResource BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="14">
+                                        Style="{StaticResource GlassChip}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <StackPanel>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
                                             <DockPanel LastChildFill="True">
-                                                <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="12" Foreground="{Binding PriorityBrush}" Text="{Binding Priority}" />
-                                                <TextBlock FontFamily="MiSans" FontWeight="Bold" FontSize="13" Foreground="{StaticResource PrimaryText}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Margin="8,0,0,0"
+                                                           FontFamily="{StaticResource UiFont}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="11.5"
+                                                           Foreground="{Binding PriorityBrush}"
+                                                           Text="{Binding Priority}" />
+                                                <TextBlock FontFamily="{StaticResource UiFont}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="13"
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           Text="{Binding Name}"
+                                                           TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
-                                            <TextBlock Margin="0,4,0,0" FontFamily="MiSans" FontWeight="Bold" FontSize="11" Foreground="{StaticResource SecondaryText}" Text="{Binding DetailText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontFamily="{StaticResource UiFont}"
+                                                       FontSize="11.5"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       Text="{Binding DetailText}"
+                                                       TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Button Content="{Binding ActionText}" CommandParameter="{Binding Id}" Width="30" Style="{StaticResource IconButtonStyle}" Click="TogglePurchasedButton_Click" />
-                                            <Button Margin="5,0,0,0" Content="E" CommandParameter="{Binding Id}" Style="{StaticResource IconButtonStyle}" Click="EditPurchaseButton_Click" />
-                                            <Button Margin="5,0,0,0" Content="X" CommandParameter="{Binding Id}" Background="#55FF9B9B" Foreground="{StaticResource ExpenseText}" Style="{StaticResource IconButtonStyle}" Click="DeletePurchaseButton_Click" />
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center">
+                                            <Button Content="{Binding ActionText}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Height="28"
+                                                    Padding="8,2"
+                                                    FontSize="11"
+                                                    Click="TogglePurchasedButton_Click" />
+                                            <Button Margin="5,0,0,0"
+                                                    Content="&#xE70F;"
+                                                    ToolTip="编辑"
+                                                    Width="28"
+                                                    Height="28"
+                                                    FontSize="12"
+                                                    CommandParameter="{Binding Id}"
+                                                    Style="{StaticResource IconButtonStyle}"
+                                                    Click="EditPurchaseButton_Click" />
+                                            <Button Margin="5,0,0,0"
+                                                    Content="&#xE74D;"
+                                                    ToolTip="删除"
+                                                    Width="28"
+                                                    Height="28"
+                                                    FontSize="12"
+                                                    CommandParameter="{Binding Id}"
+                                                    Background="{DynamicResource AccentSoftBrush}"
+                                                    Foreground="{DynamicResource AccentText}"
+                                                    Style="{StaticResource IconButtonStyle}"
+                                                    Click="DeletePurchaseButton_Click" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -351,7 +409,6 @@
                 <Button Grid.Row="3"
                         Margin="0,8,0,0"
                         Content="Add Purchase Plan"
-                        Style="{StaticResource FinanceButtonStyle}"
                         Click="AddPurchaseButton_Click" />
             </Grid>
         </Grid>

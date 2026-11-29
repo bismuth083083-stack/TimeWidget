@@ -4,6 +4,10 @@ public sealed class WidgetSettings
 {
     public Dictionary<string, double> BackgroundOpacities { get; set; } = new();
     public HashSet<string> LiveBlurWidgets { get; set; } = new();
+    public HashSet<string> DisabledLiveBlurWidgets { get; set; } = new();
+    public Dictionary<string, double> WidgetScales { get; set; } = new();
+    public string AccentColorHex { get; set; } = "#FF4A3D";
+    public string DisplayFontPreset { get; set; } = "SpotifyMix";
     public string FolderSortOrder { get; set; } = "ModifiedDescending";
     public bool FolderShowDirectories { get; set; } = true;
     public double? Left { get; set; }

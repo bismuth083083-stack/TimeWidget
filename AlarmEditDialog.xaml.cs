@@ -46,19 +46,19 @@ public partial class AlarmEditDialog : Window
     {
         if (!int.TryParse(HourTextBox.Text, out int hour) || hour is < 0 or > 23)
         {
-            ErrorText.Text = "Hour must be 0-23.";
+            ErrorText.Text = "小时必须在 0-23 之间。";
             return;
         }
 
         if (!int.TryParse(MinuteTextBox.Text, out int minute) || minute is < 0 or > 59)
         {
-            ErrorText.Text = "Minute must be 0-59.";
+            ErrorText.Text = "分钟必须在 0-59 之间。";
             return;
         }
 
         if (!int.TryParse(SnoozeTextBox.Text, out int snoozeMinutes) || snoozeMinutes < 1)
         {
-            ErrorText.Text = "Snooze must be at least 1 minute.";
+            ErrorText.Text = "稍后提醒至少为 1 分钟。";
             return;
         }
 

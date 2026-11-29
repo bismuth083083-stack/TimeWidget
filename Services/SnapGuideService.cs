@@ -50,13 +50,17 @@ public static class SnapGuideService
             return guide;
         }
 
+        Brush guideBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+            ?? new SolidColorBrush(Color.FromRgb(0xFF, 0x4A, 0x3D));
+
         guide = new Window
         {
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             AllowsTransparency = true,
-            Background = new SolidColorBrush(Color.FromArgb(0xCC, 0xA7, 0xD8, 0xFF)),
+            Background = guideBrush,
+            Opacity = 0.85,
             Topmost = true,
             IsHitTestVisible = false,
             ShowActivated = false,

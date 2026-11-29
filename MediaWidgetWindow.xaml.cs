@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -191,9 +192,8 @@ public partial class MediaWidgetWindow : Window
     private void MediaContentGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         Rect roundedBounds = new(0, 0, MediaContentGrid.ActualWidth, MediaContentGrid.ActualHeight);
-        RectangleGeometry roundedClip = new(roundedBounds, 22, 22);
+        RectangleGeometry roundedClip = new(roundedBounds, 24, 24);
         MediaContentGrid.Clip = roundedClip;
-        AlbumBlurBackground.Clip = roundedClip.Clone();
         AlbumDimOverlay.Clip = roundedClip.Clone();
     }
 
@@ -353,6 +353,8 @@ public partial class MediaWidgetWindow : Window
             _progressTracker.SetMedia(mediaKey);
             TitleText.Text = title;
             ArtistText.Text = artist;
+            AutomationProperties.SetName(TitleText, $"标题：{title}");
+            AutomationProperties.SetName(ArtistText, $"作者：{artist}");
             SourceText.Text = source;
             UpdatePlaybackUi(playbackInfo);
             SynchronizeTimeline(timelineProperties, playbackInfo);
@@ -439,19 +441,20 @@ public partial class MediaWidgetWindow : Window
             {
                 Stretch = Stretch.UniformToFill
             };
+            AlbumArtImage.Source = image;
             AlbumBlurBackground.Fill = new ImageBrush(image)
             {
                 Stretch = Stretch.UniformToFill
             };
             AlbumBlurBackground.Visibility = Visibility.Visible;
             AlbumDimOverlay.Visibility = Visibility.Visible;
-            TitleText.TextBrush = Brushes.White;
-            ArtistText.TextBrush = new SolidColorBrush(Color.FromArgb(0xE6, 0xF0, 0xF6, 0xFF));
-            PlaybackStatusText.Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xF0, 0xF6, 0xFF));
-            SolidColorBrush albumAccent = new(FindAlbumAccentColor(image));
-            albumAccent.Freeze();
-            ApplyAlbumAccent(albumAccent);
+            TitleText.TextBrush = GetThemeBrush("TextPrimaryBrush");
+            ArtistText.TextBrush = GetThemeBrush("TextSecondaryBrush");
+            PlaybackStatusText.Foreground = GetThemeBrush("TextSecondaryBrush");
+            MediaProgressBar.Foreground = GetThemeBrush("AccentBrush");
+            SpectrumControl.ClearValue(Controls.SpectrumBarsControl.BarBrushProperty);
             AlbumArtPlaceholder.Visibility = Visibility.Collapsed;
+            AutomationProperties.SetName(AlbumArtImage, $"专辑封面：{TitleText.Text}");
             _loadedThumbnailMediaKey = mediaKey;
         }
         catch (Exception ex)
@@ -465,134 +468,23 @@ public partial class MediaWidgetWindow : Window
         _loadedThumbnailMediaKey = null;
         _coverFetchInFlight.Clear();
         _coverArtService.Reset();
-        AlbumArtShape.Fill = new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
+        AlbumArtShape.Fill = GetThemeBrush("ChipBrush");
+        AlbumArtImage.Source = null;
         AlbumBlurBackground.Fill = null;
         AlbumBlurBackground.Visibility = Visibility.Collapsed;
         AlbumDimOverlay.Visibility = Visibility.Collapsed;
-        TitleText.TextBrush = (Brush)FindResource("PrimaryText");
-        ArtistText.TextBrush = (Brush)FindResource("SecondaryText");
-        PlaybackStatusText.Foreground = (Brush)FindResource("SecondaryText");
-        ApplyAlbumAccent((Brush)FindResource("AlbumAccent"));
+        TitleText.TextBrush = GetThemeBrush("TextPrimaryBrush");
+        ArtistText.TextBrush = GetThemeBrush("TextSecondaryBrush");
+        PlaybackStatusText.Foreground = GetThemeBrush("TextMutedBrush");
+        MediaProgressBar.Foreground = GetThemeBrush("AccentBrush");
+        SpectrumControl.ClearValue(Controls.SpectrumBarsControl.BarBrushProperty);
         AlbumArtPlaceholder.Visibility = Visibility.Visible;
+        AutomationProperties.SetName(AlbumArtImage, "专辑封面：未加载");
     }
 
-    private void ApplyAlbumAccent(Brush brush)
+    private static Brush GetThemeBrush(string key)
     {
-        SpectrumControl.BarBrush = brush;
-        MediaProgressBar.Foreground = brush;
-    }
-
-    private static Color FindAlbumAccentColor(BitmapSource source)
-    {
-        const byte alpha = 0xFF;
-        Color baseColor = Color.FromRgb(0x1F, 0x1E, 0x33);
-        Color fallback = Color.FromRgb(0xA7, 0xD8, 0xFF);
-
-        try
-        {
-            BitmapSource bitmap = source.Format == PixelFormats.Bgra32
-                ? source
-                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
-            int stride = width * 4;
-            byte[] pixels = new byte[stride * height];
-            bitmap.CopyPixels(pixels, stride, 0);
-
-            Dictionary<int, ColorBucket> buckets = [];
-            int step = Math.Max(1, Math.Min(width, height) / 96);
-
-            for (int y = 0; y < height; y += step)
-            {
-                int row = y * stride;
-                for (int x = 0; x < width; x += step)
-                {
-                    int index = row + x * 4;
-                    byte b = pixels[index];
-                    byte g = pixels[index + 1];
-                    byte r = pixels[index + 2];
-                    byte a = pixels[index + 3];
-
-                    if (a < 160)
-                    {
-                        continue;
-                    }
-
-                    Color color = Color.FromRgb(r, g, b);
-                    double distance = ColorDistance(color, baseColor);
-                    double luminance = GetLuminance(color);
-                    double saturation = GetSaturation(color);
-                    if (distance < 70 || luminance < 32 || saturation < 0.12)
-                    {
-                        continue;
-                    }
-
-                    int key = ((r & 0xF0) << 8) | ((g & 0xF0) << 4) | (b & 0xF0);
-                    if (!buckets.TryGetValue(key, out ColorBucket? bucket))
-                    {
-                        bucket = new ColorBucket();
-                        buckets[key] = bucket;
-                    }
-
-                    bucket.Count++;
-                    bucket.R += r;
-                    bucket.G += g;
-                    bucket.B += b;
-                    bucket.Distance += distance;
-                    bucket.Saturation += saturation;
-                }
-            }
-
-            if (buckets.Count == 0)
-            {
-                return Color.FromArgb(alpha, fallback.R, fallback.G, fallback.B);
-            }
-
-            ColorBucket best = buckets.Values
-                .OrderByDescending(bucket => bucket.Score)
-                .First();
-            byte bestR = (byte)Math.Clamp(best.R / best.Count, 0, 255);
-            byte bestG = (byte)Math.Clamp(best.G / best.Count, 0, 255);
-            byte bestB = (byte)Math.Clamp(best.B / best.Count, 0, 255);
-            return Color.FromArgb(alpha, bestR, bestG, bestB);
-        }
-        catch
-        {
-            return Color.FromArgb(alpha, fallback.R, fallback.G, fallback.B);
-        }
-    }
-
-    private static double ColorDistance(Color first, Color second)
-    {
-        int red = first.R - second.R;
-        int green = first.G - second.G;
-        int blue = first.B - second.B;
-        return Math.Sqrt(red * red + green * green + blue * blue);
-    }
-
-    private static double GetLuminance(Color color)
-    {
-        return color.R * 0.2126 + color.G * 0.7152 + color.B * 0.0722;
-    }
-
-    private static double GetSaturation(Color color)
-    {
-        double max = Math.Max(color.R, Math.Max(color.G, color.B)) / 255.0;
-        double min = Math.Min(color.R, Math.Min(color.G, color.B)) / 255.0;
-        return max <= 0 ? 0 : (max - min) / max;
-    }
-
-    private sealed class ColorBucket
-    {
-        public int Count { get; set; }
-        public int R { get; set; }
-        public int G { get; set; }
-        public int B { get; set; }
-        public double Distance { get; set; }
-        public double Saturation { get; set; }
-
-        public double Score => Count * (1 + Distance / Math.Max(1, Count * 255.0)) * (0.75 + Saturation / Math.Max(1, Count) * 0.65);
+        return (Brush)Application.Current.FindResource(key);
     }
 
     private void RefreshPlaybackAndTimeline(GlobalSystemMediaTransportControlsSession session)
@@ -622,6 +514,7 @@ public partial class MediaWidgetWindow : Window
         PlayPauseButton.Content = playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
             ? "\uE769"
             : "\uE768";
+        AutomationProperties.SetName(PlayPauseButton, _isPlayingNow ? "暂停" : "播放");
         _currentSessionCanSeek = playbackInfo.Controls.IsPlaybackPositionEnabled;
         UpdateSeekInteractionState();
     }
@@ -665,6 +558,7 @@ public partial class MediaWidgetWindow : Window
             DurationText.Text = "--:--";
             MediaProgressBar.Opacity = 1;
             MediaProgressBar.IsIndeterminate = true;
+            AutomationProperties.SetHelpText(MediaProgressBar, $"已播放 {PositionText.Text}（播放器未提供总时长）");
             UpdateSeekInteractionState();
             return;
         }
@@ -676,6 +570,7 @@ public partial class MediaWidgetWindow : Window
             MediaProgressBar.IsIndeterminate = false;
             MediaProgressBar.Opacity = 1;
             MediaProgressBar.Value = 0;
+            AutomationProperties.SetHelpText(MediaProgressBar, "00:00 / --:--");
             UpdateSeekInteractionState();
             return;
         }
@@ -688,6 +583,7 @@ public partial class MediaWidgetWindow : Window
             progress.Position.TotalMilliseconds / progress.Duration.TotalMilliseconds,
             0,
             1);
+        AutomationProperties.SetHelpText(MediaProgressBar, $"{PositionText.Text} / {DurationText.Text}");
         UpdateSeekInteractionState();
     }
 
@@ -864,12 +760,12 @@ public partial class MediaWidgetWindow : Window
         bool enabled = _settings.MediaSeekEnabled && _currentSessionCanSeek && hasTimeline;
         MediaProgressBar.Cursor = enabled ? Cursors.Hand : Cursors.Arrow;
         MediaProgressBar.ToolTip = !_settings.MediaSeekEnabled
-            ? "Enable experimental progress seeking from the right-click menu."
+            ? "可在右键菜单中开启实验性进度拖动。"
             : !_currentSessionCanSeek
-                ? "The current player does not expose playback seeking to Windows."
+                ? "当前播放器未向 Windows 开放进度拖动接口。"
                 : hasTimeline
-                    ? "Click or drag to change playback position."
-                    : "The current player has not provided a usable duration.";
+                    ? "点击或拖动以调整播放进度。"
+                    : "当前播放器未提供有效的媒体时长。";
     }
 
     private void CancelSeekInteraction()
@@ -1011,14 +907,18 @@ public partial class MediaWidgetWindow : Window
         _progressTracker.Reset();
         TitleText.Text = "No media playing";
         ArtistText.Text = "Unknown artist";
+        AutomationProperties.SetName(TitleText, "标题：No media playing");
+        AutomationProperties.SetName(ArtistText, "作者：Unknown artist");
         SourceText.Text = "No source";
         PlaybackStatusText.Text = "Stopped";
         PlayPauseButton.Content = "\uE768";
+        AutomationProperties.SetName(PlayPauseButton, "播放");
         PositionText.Text = "00:00";
         DurationText.Text = "--:--";
         MediaProgressBar.IsIndeterminate = false;
         MediaProgressBar.Opacity = 1;
         MediaProgressBar.Value = 0;
+        AutomationProperties.SetHelpText(MediaProgressBar, "00:00 / --:--");
         UpdateSeekInteractionState();
         ClearThumbnail();
     }
@@ -1177,8 +1077,8 @@ public partial class MediaWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 320;
-        MinHeight = 220;
+        MinWidth = 332;
+        MinHeight = 232;
         ResizeMode = _settings.MediaIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 

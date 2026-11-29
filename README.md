@@ -27,22 +27,37 @@ Open any widget from the tray icon (double-click opens the clock):
 Widgets support drag-to-move, window snapping, and remember their position and
 appearance between runs.
 
-## Frosted backgrounds and folder navigation
+## v2.0 Dark Glass × Swiss / Constructivist UI
 
-Every desktop widget except Media has a **Background opacity** submenu in its
-right-click menu. The default is 50% dark tint (higher means more opaque).
-Text and button opacity do not change. Preferences are saved per widget type.
-The background beneath the tint is always a Gaussian-blurred wallpaper image,
-including at 0% and 100%. This is a wallpaper-backed frosted effect, not live
-capture of other application windows. The wallpaper is decoded and blurred once
-on a background STA thread; moving/resizing only updates the cached crop after
-a debounce. Restart after changing wallpaper to reload it. If wallpaper cannot
-be read, an opaque dark background is used rather than unblurred transparency.
+TimeWidget v2.0 overhauls every widget, dialog, tray menu and context menu into a cohesive
+**Dark Glass × Swiss / Constructivist × HyperOS / HarmonyOS** visual system:
 
-Enable **Live background blur** in the same menu to blur the windows behind
-the widget in real time through Windows desktop composition. This option is
-off by default and saved per widget type. The outer border is highlighted
-from the upper right and fades toward the lower left.
+- **Default live Gaussian blur & adjustable translucency**: Every desktop widget (except Media)
+  enables real-time Windows DWM Acrylic Gaussian blur (`ACCENT_ENABLE_ACRYLICBLURBEHIND`, with
+  automatic fallback to `BLURBEHIND` and wallpaper Gaussian blur) by default at **45% dark glass tint**,
+  with specular corner glow, directional rim lighting, and soft drop shadows. Use **背景不透明度**
+  (0–100%) and **实时背景模糊** in any widget's right-click menu to tune per widget type.
+- **Custom accent color palette**: Open **强调色设置…** from any widget or the tray menu to pick
+  from curated Swiss/HyperOS presets, a 2D saturation/value palette + hue bar, or direct Hex/RGB input.
+  All open widgets recolor live in real time.
+- **Mini Mode (1D scaling)**: Right-click any widget (including Media) → **迷你模式（尺寸缩放）** to
+  switch between **100% 标准**, **67% 迷你（三分之二）**, and **50% 超迷你（二分之一）** with every
+  interaction, snap guide, and live blur preserved.
+- **Bold display typography with slashed zero**: Defaults to **Spotify Mix Bold** (OpenType `ss05`
+  diagonal slashed `0`) when installed locally, with automatic fallback to embedded OFL
+  **JetBrains Mono Bold** (slashed `0`). Right-click → **数字字体** also lets you switch live between
+  **Montserrat Bold**, **Futura / Jost* Bold**, and **DIN Bold**.
+- **Zero stock Windows UI**: Tray menu, all widget context menus (unified Chinese with Segoe Fluent
+  Icons), confirmation dialogs (`ThemedMessageBox`), scrollbars, dropdowns, sliders, checkboxes,
+  switches, tooltips, and resize grips are all custom-themed.
+- **Media blurred album cover & UIA accessibility**: The Media widget renders a seamless
+  edge-to-edge Gaussian-blurred album cover backdrop and exposes Title, Artist, Progress
+  (`RangeValueProvider`), Album Cover (`ImageAutomationPeer`), and playback controls to Windows UI Automation.
+- **Google Calendar sync**: The Calendar widget supports both zero-config read-only **iCal (`.ics`)**
+  subscriptions and interactive **Google OAuth 2.0 (PKCE)** login (with optional edit/delete write-back),
+  plus **一键同步谷歌日历** in its right-click menu and header bar.
+
+## Folder navigation
 
 Files now lists the current directory's files and folders without recursion.
 Folders appear first. Use **Sort by** for modified time, name, size or type;

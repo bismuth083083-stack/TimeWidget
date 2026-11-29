@@ -1,6 +1,10 @@
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
 using TimeWidget.Services;
 using Forms = System.Windows.Forms;
 
@@ -11,6 +15,8 @@ public partial class App : Application
     private Forms.NotifyIcon? _trayIcon;
     private Icon? _applicationIcon;
     private Stream? _applicationIconStream;
+    private ContextMenu? _trayMenu;
+    private Window? _trayAnchor;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -46,32 +52,60 @@ public partial class App : Application
 
     private void InitializeTrayIcon()
     {
-        Forms.ContextMenuStrip menu = new();
-        menu.Items.Add("Open Clock Widget", null, (_, _) => ShowOrCreateWindow<MainWindow>());
-        menu.Items.Add("Open Files Widget", null, (_, _) => ShowWindow(new FolderWidgetWindow()));
-        menu.Items.Add("Open Media Widget", null, (_, _) => ShowWindow(new MediaWidgetWindow()));
-        menu.Items.Add("Open Weather Widget", null, (_, _) => ShowWindow(new WeatherWidgetWindow()));
-        menu.Items.Add("Open Alarm Timer Widget", null, (_, _) => ShowWindow(new AlarmTimerWidgetWindow()));
-        menu.Items.Add("Open AI Search Widget", null, (_, _) => ShowWindow(new AiSearchWidgetWindow()));
-        menu.Items.Add("Open Calendar Widget", null, (_, _) => ShowWindow(new CalendarWidgetWindow()));
-        menu.Items.Add("Open Schedule Widget", null, (_, _) => ShowWindow(new ScheduleWidgetWindow()));
-        menu.Items.Add("Open VPN Shortcuts", null, (_, _) => ShowWindow(new VpnWidgetWindow()));
-        menu.Items.Add("Open Quick Settings", null, (_, _) => ShowWindow(new SettingsWidgetWindow()));
-        menu.Items.Add("Open Performance Widget", null, (_, _) => ShowWindow(new PerformanceWidgetWindow()));
-        menu.Items.Add("Open Network Traffic", null, (_, _) => ShowOrCreateWindow<NetworkTrafficWidgetWindow>());
-        menu.Items.Add("Open Audio Control", null, (_, _) => ShowWindow(new AudioControlWidgetWindow()));
-        menu.Items.Add("Open Finance Widget", null, (_, _) => ShowWindow(new FinanceWidgetWindow()));
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => Shutdown());
-
+        // The tray menu is a themed WPF ContextMenu rather than the stock WinForms ContextMenuStrip.
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = LoadApplicationIcon(),
-            Text = "Desktop Mini Widgets",
-            ContextMenuStrip = menu,
+            Text = "TimeWidget",
             Visible = true
         };
-        _trayIcon.DoubleClick += (_, _) => ShowOrCreateWindow<MainWindow>();
+        _trayIcon.MouseUp += (_, args) =>
+        {
+            if (args.Button == Forms.MouseButtons.Right) ShowTrayMenu();
+        };
+        _trayIcon.DoubleClick += (_, _) => WidgetCatalog.Open(WidgetCatalog.Groups[0][0]);
+    }
+
+    private ContextMenu BuildTrayMenu()
+    {
+        ContextMenu menu = new() { Placement = PlacementMode.MousePoint };
+        WidgetCatalog.AddLaunchItems(menu);
+        menu.Items.Add(new Separator());
+        MenuItem accent = new() { Header = "强调色设置…", Icon = "\uE790" };
+        accent.Click += (_, _) => new AccentColorDialog(WidgetAppearanceService.CurrentAccentColor).ShowDialog();
+        menu.Items.Add(accent);
+        MenuItem exit = new() { Header = "退出 TimeWidget", Icon = "\uE7E8" };
+        exit.Click += (_, _) => Shutdown();
+        menu.Items.Add(exit);
+        menu.Closed += (_, _) => _trayAnchor?.Hide();
+        return menu;
+    }
+
+    private void ShowTrayMenu()
+    {
+        // A WPF popup only dismisses correctly when the app owns the foreground window,
+        // so activate an invisible 1×1 anchor before opening the menu.
+        _trayAnchor ??= new Window
+        {
+            Width = 1,
+            Height = 1,
+            Left = -32000,
+            Top = -32000,
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            Background = System.Windows.Media.Brushes.Transparent,
+            ShowInTaskbar = false,
+            ShowActivated = true,
+            Topmost = true,
+            Title = "TimeWidget tray"
+        };
+        _trayMenu ??= BuildTrayMenu();
+
+        _trayAnchor.Show();
+        _trayAnchor.Activate();
+        SetForegroundWindow(new WindowInteropHelper(_trayAnchor).Handle);
+        _trayMenu.PlacementTarget = _trayAnchor;
+        _trayMenu.IsOpen = true;
     }
 
     private Icon LoadApplicationIcon()
@@ -95,33 +129,6 @@ public partial class App : Application
         return SystemIcons.Application;
     }
 
-    private static void ShowOrCreateWindow<TWindow>()
-        where TWindow : Window, new()
-    {
-        foreach (Window window in Current.Windows)
-        {
-            if (window is TWindow typedWindow)
-            {
-                ShowWindow(typedWindow);
-                return;
-            }
-        }
-
-        ShowWindow(new TWindow());
-    }
-
-    private static void ShowWindow(Window window)
-    {
-        if (!window.IsVisible)
-        {
-            window.Show();
-        }
-
-        if (window.WindowState == WindowState.Minimized)
-        {
-            window.WindowState = WindowState.Normal;
-        }
-
-        window.Activate();
-    }
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
 }

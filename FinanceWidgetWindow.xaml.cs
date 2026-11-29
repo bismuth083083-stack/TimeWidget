@@ -171,7 +171,7 @@ public partial class FinanceWidgetWindow : Window
             return;
         }
 
-        if (MessageBox.Show(this, "Delete this transaction?", "Finance", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(this, "确定要删除这条收支记录吗？", "财务管理", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -201,7 +201,7 @@ public partial class FinanceWidgetWindow : Window
             return;
         }
 
-        if (MessageBox.Show(this, "Delete this purchase plan?", "Finance", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(this, "确定要删除这条购物计划吗？", "财务管理", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -274,9 +274,9 @@ public partial class FinanceWidgetWindow : Window
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Unable to open the transaction editor: {ex}");
-            MessageBox.Show(this,
-                "The transaction editor could not be opened. Please restart the widget and try again.",
-                "Finance",
+            ThemedMessageBox.Show(this,
+                "无法打开交易编辑器，请重启小部件后重试。",
+                "财务管理",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
@@ -462,7 +462,7 @@ public partial class FinanceWidgetWindow : Window
             record.Category,
             note,
             $"{sign}{Money(record.Amount)}",
-            record.Type == TransactionType.Income ? FindBrush("IncomeText") : FindBrush("ExpenseText"));
+            record.Type == TransactionType.Income ? FindBrush("SuccessBrush") : FindBrush("AccentText"));
     }
 
     private PurchasePlanRow ToPurchasePlanRow(PurchasePlanItem item)
@@ -522,7 +522,7 @@ public partial class FinanceWidgetWindow : Window
         }
         catch
         {
-            MessageBox.Show(this, "Export failed. Please choose another location and try again.", "Finance", MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(this, "导出失败，请选择其他保存位置后重试。", "财务管理", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -570,11 +570,11 @@ public partial class FinanceWidgetWindow : Window
     {
         return priority switch
         {
-            PurchasePriority.Low => FindBrush("MutedText"),
-            PurchasePriority.Medium => FindBrush("AccentText"),
-            PurchasePriority.High => FindBrush("WarningText"),
-            PurchasePriority.Urgent => FindBrush("ExpenseText"),
-            _ => FindBrush("SecondaryText")
+            PurchasePriority.Low => FindBrush("TextMutedBrush"),
+            PurchasePriority.Medium => FindBrush("InfoBrush"),
+            PurchasePriority.High => FindBrush("WarningBrush"),
+            PurchasePriority.Urgent => FindBrush("AccentText"),
+            _ => FindBrush("TextSecondaryBrush")
         };
     }
 

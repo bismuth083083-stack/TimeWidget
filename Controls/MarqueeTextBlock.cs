@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -7,6 +8,15 @@ namespace TimeWidget.Controls;
 
 public sealed class MarqueeTextBlock : Control
 {
+    private static readonly SolidColorBrush DefaultTextBrush = CreateFrozenBrush(Color.FromRgb(0xF5, 0xF7, 0xFA));
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        SolidColorBrush brush = new(color);
+        brush.Freeze();
+        return brush;
+    }
+
     public static readonly DependencyProperty TextProperty =
         DependencyProperty.Register(
             nameof(Text),
@@ -19,7 +29,7 @@ public sealed class MarqueeTextBlock : Control
             nameof(TextBrush),
             typeof(Brush),
             typeof(MarqueeTextBlock),
-            new FrameworkPropertyMetadata(Brushes.White, OnVisualPropertyChanged));
+            new FrameworkPropertyMetadata(DefaultTextBrush, OnVisualPropertyChanged));
 
     public static readonly DependencyProperty TextSizeProperty =
         DependencyProperty.Register(
@@ -86,6 +96,11 @@ public sealed class MarqueeTextBlock : Control
     {
         get => (FontWeight)GetValue(TextWeightProperty);
         set => SetValue(TextWeightProperty, value);
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer()
+    {
+        return new MarqueeTextBlockAutomationPeer(this);
     }
 
     protected override int VisualChildrenCount => _textBlock is null ? 0 : 1;
@@ -175,5 +190,18 @@ public sealed class MarqueeTextBlock : Control
         marqueeTextBlock._offset = 0;
         marqueeTextBlock._translateTransform.X = 0;
         marqueeTextBlock.Dispatcher.BeginInvoke(marqueeTextBlock.UpdateScrollingState);
+    }
+
+    private sealed class MarqueeTextBlockAutomationPeer(MarqueeTextBlock owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
+
+        protected override string GetClassNameCore() => nameof(MarqueeTextBlock);
+
+        protected override string GetNameCore()
+        {
+            string name = base.GetNameCore();
+            return string.IsNullOrEmpty(name) ? ((MarqueeTextBlock)Owner).Text : name;
+        }
     }
 }

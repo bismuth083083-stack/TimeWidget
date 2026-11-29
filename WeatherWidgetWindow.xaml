@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:TimeWidget.Controls"
         Title="Weather"
-        Width="360"
-        Height="320"
+        Width="372"
+        Height="416"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -18,256 +18,307 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem x:Name="TopmostMenuItem"
-                      Header="&#x7F6E;&#x9876;"
+                      Header="置顶"
+                      Icon="&#xE718;"
                       IsCheckable="True"
                       IsChecked="True"
                       Click="TopmostMenuItem_Click" />
             <MenuItem x:Name="LockMenuItem"
-                      Header="&#x9501;&#x5B9A;&#x4F4D;&#x7F6E;"
+                      Header="锁定位置"
+                      Icon="&#xE72E;"
                       IsCheckable="True"
                       Click="LockMenuItem_Click" />
             <MenuItem x:Name="ResizeMenuItem"
-                      Header="&#x5141;&#x8BB8;&#x8C03;&#x6574;&#x5927;&#x5C0F;"
+                      Header="允许调整大小"
+                      Icon="&#xE740;"
                       IsCheckable="True"
                       Click="ResizeMenuItem_Click" />
             <Separator />
-            <MenuItem Header="&#x5237;&#x65B0;&#x663E;&#x793A;"
+            <MenuItem Header="刷新显示"
+                      Icon="&#xE72C;"
                       Click="RefreshDisplayMenuItem_Click" />
-            <MenuItem Header="Choose City">
-                <MenuItem Header="Beijing"
+            <MenuItem Header="选择城市"
+                      Icon="&#xE707;">
+                <MenuItem Header="北京"
                           Tag="101010100"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Shanghai"
+                <MenuItem Header="上海"
                           Tag="101020100"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Guangzhou"
+                <MenuItem Header="广州"
                           Tag="101280101"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Shenzhen"
+                <MenuItem Header="深圳"
                           Tag="101280601"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Chengdu"
+                <MenuItem Header="成都"
                           Tag="101270101"
                           Click="ChooseCityMenuItem_Click" />
                 <Separator />
-                <MenuItem Header="Nantong"
+                <MenuItem Header="南通"
                           Tag="101190501"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Xinyang"
+                <MenuItem Header="信阳"
                           Tag="101180601"
                           Click="ChooseCityMenuItem_Click" />
-                <MenuItem Header="Xuchang"
+                <MenuItem Header="许昌"
                           Tag="101180401"
                           Click="ChooseCityMenuItem_Click" />
             </MenuItem>
-            <MenuItem Header="&#x9000;&#x51FA;"
+            <Separator />
+            <MenuItem Header="关闭小部件"
+                      Icon="&#xE711;"
                       Click="ExitMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="MainBackground" Color="#F21F1E33" />
-        <SolidColorBrush x:Key="SecondaryBackground" Color="#273142" />
-        <SolidColorBrush x:Key="HoverBackground" Color="#303B4F" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#EAF3FF" />
-        <SolidColorBrush x:Key="SecondaryText" Color="#AAB8C8" />
-        <SolidColorBrush x:Key="MutedText" Color="#7F8EA3" />
-        <SolidColorBrush x:Key="AccentText" Color="#A7D8FF" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#3A4658" />
-
         <Style x:Key="WeatherCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Padding" Value="11,10" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource RuleBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="Padding" Value="10,6,8,6" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{StaticResource HoverBackground}" />
+                    <Setter Property="Background" Value="{StaticResource ChipBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <Border Margin="8"
-            CornerRadius="22"
-            Background="{StaticResource MainBackground}"
-            BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="1"
-            SnapsToDevicePixels="True">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="14"
-                              ShadowDepth="2"
-                              Direction="270"
-                              Opacity="0.18"
-                              Color="#000000" />
-        </Border.Effect>
-        <Grid Margin="18">
+    <Border Style="{StaticResource WidgetCard}"
+            Padding="18,16">
+        <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="48" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="46" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!-- Header: Constructivist red bar + city title -->
             <Grid Grid.Row="0">
-                <StackPanel VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Border Style="{StaticResource AccentMarker}"
+                            Margin="0,0,10,0" />
                     <TextBlock x:Name="CityText"
-                               FontFamily="MiSans"
-                               FontSize="24"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryText}"
+                               Style="{StaticResource WidgetTitleText}"
                                Text="Beijing"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="UpdatedText"
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                    <Button x:Name="LocationSettingsButton"
+                            Margin="0,0,8,0"
+                            Padding="8,3"
+                            FontSize="11"
+                            Content="Location"
+                            Visibility="Collapsed"
+                            Click="LocationSettingsButton_Click" />
+                    <StackPanel VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                        <TextBlock x:Name="UpdatedText"
+                                   Style="{StaticResource EyebrowText}"
+                                   HorizontalAlignment="Right"
+                                   Text="Updated 00:00" />
+                        <TextBlock x:Name="StatusText"
+                                   Margin="0,1,0,0"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="10"
+                                   FontWeight="Normal"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   HorizontalAlignment="Right"
+                                   MaxWidth="150"
+                                   Text=""
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <!-- Hero temperature: oversized left-aligned Bahnschrift numeral -->
+            <Grid Grid.Row="1"
+                  Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0"
+                            VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="HeroTempText"
+                                   Style="{StaticResource DisplayNumberText}"
+                                   FontSize="44"
+                                   LineHeight="44"
+                                   LineStackingStrategy="BlockLineHeight"
+                                   Text="--&#xB0;" />
+                        <TextBlock x:Name="HeroRangeText"
+                                   Style="{StaticResource DisplayNumberText}"
+                                   Margin="6,0,0,4"
+                                   VerticalAlignment="Bottom"
+                                   FontSize="18"
+                                   FontWeight="Normal"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Text="" />
+                    </StackPanel>
+                    <TextBlock x:Name="HeroConditionText"
                                Margin="1,2,0,0"
-                               FontFamily="MiSans"
+                               FontFamily="{StaticResource UiFont}"
                                FontSize="12"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}"
-                               Text="Updated 00:00" />
-                    <TextBlock x:Name="StatusText"
-                               Margin="1,1,0,0"
-                               FontFamily="MiSans"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MutedText}"
+                               FontWeight="Normal"
+                               Foreground="{StaticResource TextSecondaryBrush}"
                                Text=""
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            Orientation="Horizontal">
-                    <Button x:Name="LocationSettingsButton"
-                            Margin="0,0,10,0"
-                            Padding="8,3"
-                            Background="{StaticResource SecondaryBackground}"
-                            BorderBrush="{StaticResource BorderBrush}"
-                            BorderThickness="1"
-                            Foreground="{StaticResource AccentText}"
-                            FontFamily="MiSans"
-                            FontSize="11"
-                            FontWeight="Bold"
-                            Content="Location"
-                            Visibility="Collapsed"
-                            Click="LocationSettingsButton_Click" />
-                    <TextBlock Margin="0,4,0,0"
-                               FontFamily="MiSans"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource AccentText}"
-                               Text="Weather" />
-                </StackPanel>
+                <controls:WeatherIconControl x:Name="HeroWeatherIcon"
+                                             Grid.Column="1"
+                                             Width="48"
+                                             Height="48"
+                                             VerticalAlignment="Center"
+                                             WeatherText=""
+                                             Visibility="Collapsed" />
             </Grid>
 
-            <ItemsControl x:Name="DaysItemsControl"
-                          Grid.Row="1"
-                          Margin="0,8,0,12">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource WeatherCardStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="34" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+            <!-- Swiss horizontal rule -->
+            <Border Grid.Row="2"
+                    Height="1"
+                    Margin="0,12,0,10"
+                    Background="{StaticResource RuleBrush}" />
 
-                                <TextBlock Grid.Row="0"
-                                           FontFamily="MiSans"
-                                           FontSize="12"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource MutedText}"
-                                           Text="{Binding DateLabel}"
-                                           TextTrimming="CharacterEllipsis" />
-                                <controls:WeatherIconControl Grid.Row="1"
-                                                             Width="34"
-                                                             Height="34"
-                                                             Margin="0,2,0,0"
-                                                             HorizontalAlignment="Left"
-                                                             WeatherText="{Binding WeatherText}" />
-                                <TextBlock Grid.Row="2"
-                                           FontFamily="MiSans"
-                                           FontSize="13"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource PrimaryText}"
-                                           Text="{Binding WeatherText}"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Row="3"
-                                           Margin="0,7,0,0"
-                                           FontFamily="MiSans"
-                                           FontSize="16"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource AccentText}">
-                                    <TextBlock.Text>
-                                        <MultiBinding StringFormat="{}{0}&#xB0; / {1}&#xB0;">
-                                            <Binding Path="HighTemp" />
-                                            <Binding Path="LowTemp" />
-                                        </MultiBinding>
-                                    </TextBlock.Text>
-                                </TextBlock>
-                                <TextBlock Grid.Row="4"
-                                           Margin="0,4,0,0"
-                                           FontFamily="MiSans"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource SecondaryText}">
-                                    <TextBlock.Text>
-                                        <Binding Path="Humidity" StringFormat="Humidity {0}%" />
-                                    </TextBlock.Text>
-                                </TextBlock>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- 3-day Swiss equal-width columns separated by 1px RuleBrush lines -->
+            <Grid Grid.Row="3"
+                  ClipToBounds="True">
+                <ItemsControl x:Name="DaysItemsControl"
+                              Margin="-1,0,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource WeatherCardStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="30" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
+                                    <TextBlock Grid.Row="0"
+                                               Style="{StaticResource EyebrowText}"
+                                               Text="{Binding DateLabel}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <controls:WeatherIconControl Grid.Row="1"
+                                                                 Width="28"
+                                                                 Height="28"
+                                                                 Margin="0,2,0,0"
+                                                                 HorizontalAlignment="Left"
+                                                                 WeatherText="{Binding WeatherText}" />
+                                    <TextBlock Grid.Row="2"
+                                               Margin="0,2,0,0"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Text="{Binding WeatherText}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Row="3"
+                                               Margin="0,5,0,0"
+                                               Style="{StaticResource DisplayNumberText}"
+                                               FontSize="15">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0}&#xB0; / {1}&#xB0;">
+                                                <Binding Path="HighTemp" />
+                                                <Binding Path="LowTemp" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                    <TextBlock Grid.Row="4"
+                                               Margin="0,3,0,0"
+                                               FontFamily="{StaticResource UiFont}"
+                                               FontSize="11"
+                                               FontWeight="Normal"
+                                               Foreground="{StaticResource TextMutedBrush}">
+                                        <TextBlock.Text>
+                                            <Binding Path="Humidity" StringFormat="Humidity {0}%" />
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+
+            <!-- Alert bar with constructivist vertical accent tag -->
             <Border x:Name="AlertBar"
-                    Grid.Row="2"
-                    Height="42"
-                    CornerRadius="13"
+                    Grid.Row="4"
+                    Height="38"
+                    Margin="0,10,0,0"
+                    CornerRadius="12"
+                    Background="{StaticResource ChipBrush}"
+                    BorderBrush="{StaticResource StrokeBrush}"
                     BorderThickness="1"
-                    Padding="12,0">
+                    Padding="10,0,12,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
+                    <Border x:Name="AlertAccentBar"
+                            Grid.Column="0"
+                            Width="3"
+                            Height="16"
+                            Margin="0,0,9,0"
+                            CornerRadius="1.5"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource AccentBrush}" />
+
                     <TextBlock x:Name="AlertTypesText"
-                               Grid.Column="0"
+                               Grid.Column="1"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontSize="13.5"
-                               FontWeight="Bold"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" />
 
                     <TextBlock x:Name="AlertLocationText"
-                               Grid.Column="1"
+                               Grid.Column="2"
                                VerticalAlignment="Center"
-                               MaxWidth="70"
-                               Margin="10,0,10,0"
-                               FontFamily="MiSans"
+                               MaxWidth="68"
+                               Margin="8,0,8,0"
+                               FontFamily="{StaticResource UiFont}"
                                FontSize="11"
-                               FontWeight="Bold"
-                               Opacity="0.78"
+                               FontWeight="Normal"
+                               Opacity="0.8"
                                TextTrimming="CharacterEllipsis" />
 
-                    <TextBlock Grid.Column="2"
+                    <TextBlock Grid.Column="3"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
+                               FontFamily="{StaticResource UiFont}"
                                FontSize="11"
-                               FontWeight="Bold">
+                               FontWeight="SemiBold">
                         <Hyperlink x:Name="ChinaWeatherLink"
+                                   TextDecorations="None"
                                    RequestNavigate="ChinaWeatherLink_RequestNavigate">
                             Details
                         </Hyperlink>

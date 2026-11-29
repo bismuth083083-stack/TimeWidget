@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:TimeWidget.Controls"
         Title="Media"
-        Width="360"
-        Height="320"
+        Width="372"
+        Height="332"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -18,162 +18,94 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem x:Name="TopmostMenuItem"
-                      Header="&#x7F6E;&#x9876;"
+                      Header="置顶"
+                      Icon="&#xE718;"
                       IsCheckable="True"
                       IsChecked="True"
                       Click="TopmostMenuItem_Click" />
             <MenuItem x:Name="LockMenuItem"
-                      Header="&#x9501;&#x5B9A;&#x4F4D;&#x7F6E;"
+                      Header="锁定位置"
+                      Icon="&#xE72E;"
                       IsCheckable="True"
                       Click="LockMenuItem_Click" />
             <MenuItem x:Name="ResizeMenuItem"
-                      Header="&#x5141;&#x8BB8;&#x8C03;&#x6574;&#x5927;&#x5C0F;"
+                      Header="允许调整大小"
+                      Icon="&#xE740;"
                       IsCheckable="True"
                       Click="ResizeMenuItem_Click" />
             <Separator />
-            <MenuItem Header="&#x9891;&#x8C31;&#x9AD8;&#x5EA6;&#x500D;&#x7387;"
+            <MenuItem Header="频谱高度倍率"
+                      Icon="&#xE9E9;"
                       SubmenuClosed="SpectrumHeightMenuItem_SubmenuClosed">
                 <MenuItem StaysOpenOnClick="True">
                     <MenuItem.Header>
                         <StackPanel Width="210" Margin="4,6">
-                            <TextBlock HorizontalAlignment="Right" Margin="0,0,0,5"
-                                       Text="{Binding Value, ElementName=SpectrumHeightSlider, StringFormat={}{0:0.0}x}" />
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Style="{StaticResource EyebrowText}"
+                                           Text="频谱增益"
+                                           VerticalAlignment="Center" />
+                                <TextBlock HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{DynamicResource DisplayFont}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           Text="{Binding Value, ElementName=SpectrumHeightSlider, StringFormat={}{0:0.0}x}" />
+                            </Grid>
                             <Slider x:Name="SpectrumHeightSlider"
-                                    Minimum="0.2" Maximum="5" Value="1"
-                                    TickFrequency="0.1" IsSnapToTickEnabled="True"
-                                    SmallChange="0.1" LargeChange="0.5"
-                                    Height="26" IsMoveToPointEnabled="True"
-                                    AutomationProperties.Name="Spectrum height multiplier"
-                                    ValueChanged="SpectrumHeightSlider_ValueChanged">
-                                <Slider.Template>
-                                    <ControlTemplate TargetType="Slider">
-                                        <Grid Background="Transparent">
-                                            <Border Height="6" CornerRadius="3" Background="#4A5266"
-                                                    VerticalAlignment="Center" />
-                                            <Track x:Name="PART_Track">
-                                                <Track.Resources>
-                                                    <Style TargetType="RepeatButton">
-                                                        <Setter Property="Focusable" Value="False" />
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="RepeatButton">
-                                                                    <Grid Background="Transparent">
-                                                                        <Border Height="6" CornerRadius="3"
-                                                                                Background="{TemplateBinding Background}"
-                                                                                VerticalAlignment="Center" />
-                                                                    </Grid>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </Style>
-                                                </Track.Resources>
-                                                <Track.DecreaseRepeatButton>
-                                                    <RepeatButton Command="Slider.DecreaseLarge" Background="#A7D8FF" />
-                                                </Track.DecreaseRepeatButton>
-                                                <Track.Thumb>
-                                                    <Thumb Width="14" Height="20">
-                                                        <Thumb.Template>
-                                                            <ControlTemplate TargetType="Thumb">
-                                                                <Border CornerRadius="7" Background="#EAF3FF"
-                                                                        BorderBrush="#A7D8FF" BorderThickness="1" />
-                                                            </ControlTemplate>
-                                                        </Thumb.Template>
-                                                    </Thumb>
-                                                </Track.Thumb>
-                                                <Track.IncreaseRepeatButton>
-                                                    <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" />
-                                                </Track.IncreaseRepeatButton>
-                                            </Track>
-                                        </Grid>
-                                    </ControlTemplate>
-                                </Slider.Template>
-                            </Slider>
+                                    Minimum="0.2"
+                                    Maximum="5"
+                                    Value="1"
+                                    TickFrequency="0.1"
+                                    IsSnapToTickEnabled="True"
+                                    SmallChange="0.1"
+                                    LargeChange="0.5"
+                                    AutomationProperties.Name="频谱高度倍率"
+                                    ValueChanged="SpectrumHeightSlider_ValueChanged" />
                         </StackPanel>
                     </MenuItem.Header>
                 </MenuItem>
-                <MenuItem Header="&#x6062;&#x590D;&#x9ED8;&#x8BA4; (1.0x)"
+                <MenuItem Header="恢复默认 (1.0x)"
+                          Icon="&#xE777;"
                           Click="ResetSpectrumHeightMenuItem_Click" />
             </MenuItem>
-            <MenuItem Header="Refresh recognition"
+            <MenuItem Header="刷新媒体识别"
+                      Icon="&#xE72C;"
                       Click="RefreshRecognitionMenuItem_Click" />
             <MenuItem x:Name="SeekMenuItem"
-                      Header="Allow progress seeking (experimental)"
+                      Header="允许拖动进度（实验性）"
+                      Icon="&#xE8AB;"
                       IsCheckable="True"
                       Click="SeekMenuItem_Click" />
-            <MenuItem Header="Close"
+            <Separator />
+            <MenuItem Header="关闭小部件"
+                      Icon="&#xE711;"
                       Click="CloseMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="PanelBackground" Color="#FF1F1E33" />
-        <SolidColorBrush x:Key="PanelBorder" Color="#33FFFFFF" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#F0EAF3FF" />
-        <SolidColorBrush x:Key="SecondaryText" Color="#A8D8E6F2" />
-        <SolidColorBrush x:Key="CardBackground" Color="#33808080" />
-        <SolidColorBrush x:Key="AlbumAccent" Color="#FFA7D8FF" />
-
-        <Style x:Key="MediaButtonStyle" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
-            <Setter Property="Background" Value="#22FFFFFF" />
-            <Setter Property="BorderBrush" Value="#33FFFFFF" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Width" Value="62" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="8"
-                                                  ShadowDepth="1"
-                                                  Direction="270"
-                                                  Opacity="0.18"
-                                                  Color="#000000" />
-                            </Border.Effect>
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#33FFFFFF" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#44FFFFFF" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="MediaProgressStyle" TargetType="ProgressBar">
-            <Setter Property="Height" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource AlbumAccent}" />
-            <Setter Property="Background" Value="#4032305A" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="#26FFFFFF" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
-                        <Grid ClipToBounds="True">
-                            <Border Background="{TemplateBinding Background}"
-                                    CornerRadius="6" />
-                            <Border x:Name="PART_Track"
-                                    Background="Transparent"
-                                    CornerRadius="6" />
-                            <Grid x:Name="PART_Indicator"
-                                  HorizontalAlignment="Left"
-                                  ClipToBounds="True">
-                                <Border Background="{TemplateBinding Foreground}"
-                                        CornerRadius="6" />
+                        <Grid Background="Transparent" VerticalAlignment="Center">
+                            <Grid Height="4" VerticalAlignment="Center" ClipToBounds="True">
+                                <Border Background="{TemplateBinding Background}"
+                                        CornerRadius="2" />
+                                <Border x:Name="PART_Track"
+                                        Background="Transparent"
+                                        CornerRadius="2" />
+                                <Grid x:Name="PART_Indicator"
+                                      HorizontalAlignment="Left"
+                                      ClipToBounds="True">
+                                    <Border Background="{TemplateBinding Foreground}"
+                                            CornerRadius="2" />
+                                </Grid>
                             </Grid>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -188,7 +120,7 @@
                                             <DoubleAnimation Storyboard.TargetName="PART_Indicator"
                                                              Storyboard.TargetProperty="Opacity"
                                                              From="0.18"
-                                                             To="0.60"
+                                                             To="0.65"
                                                              Duration="0:0:0.9" />
                                         </Storyboard>
                                     </BeginStoryboard>
@@ -213,211 +145,223 @@
     </Window.Resources>
 
     <Border x:Name="MediaRootBorder"
-            Margin="8"
-            CornerRadius="22"
-            Background="{StaticResource PanelBackground}"
-            BorderBrush="{StaticResource PanelBorder}"
-            BorderThickness="1"
-            SnapsToDevicePixels="True">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="14"
-                              ShadowDepth="2"
-                              Direction="270"
-                              Opacity="0.18"
-                              Color="#000000" />
-        </Border.Effect>
+            Style="{StaticResource WidgetCard}">
         <Grid x:Name="MediaContentGrid"
               SizeChanged="MediaContentGrid_SizeChanged"
               ClipToBounds="True">
             <Rectangle x:Name="AlbumBlurBackground"
-                       RadiusX="22"
-                       RadiusY="22"
+                       Margin="-36"
                        Opacity="1"
                        Visibility="Collapsed"
                        IsHitTestVisible="False">
                 <Rectangle.Effect>
-                    <BlurEffect Radius="35" />
+                    <BlurEffect Radius="42" KernelType="Gaussian" RenderingBias="Quality" />
                 </Rectangle.Effect>
             </Rectangle>
             <Rectangle x:Name="AlbumDimOverlay"
-                       RadiusX="22"
-                       RadiusY="22"
-                       Fill="#99000000"
+                       RadiusX="24"
+                       RadiusY="24"
                        Visibility="Collapsed"
-                       IsHitTestVisible="False" />
-        <Grid Margin="12">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="122" />
-                <RowDefinition Height="64" />
-                <RowDefinition Height="20" />
-                <RowDefinition Height="42" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="118" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+                       IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#78101218" />
+                        <GradientStop Offset="0.55" Color="#9E101218" />
+                        <GradientStop Offset="1" Color="#C4101218" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Border CornerRadius="{StaticResource CardCorner}"
+                    Background="{StaticResource SurfaceGlowBrush}"
+                    IsHitTestVisible="False" />
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="118" />
+                    <RowDefinition Height="64" />
+                    <RowDefinition Height="22" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="118" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <Grid Grid.Row="0"
-                  Grid.Column="0"
-                  Width="118"
-                  Height="118">
-                <Rectangle x:Name="AlbumArtShape"
-                           RadiusX="12"
-                           RadiusY="12"
-                           Fill="#18FFFFFF" />
-                <Grid>
-                    <TextBlock x:Name="AlbumArtPlaceholder"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontFamily="Segoe MDL2 Assets"
-                               FontSize="34"
-                               Foreground="{StaticResource SecondaryText}"
-                               Text="&#xE8D6;" />
+                <Grid x:Name="AlbumArtContainer"
+                      Grid.Row="0"
+                      Grid.Column="0"
+                      Width="118"
+                      Height="118">
+                    <Rectangle x:Name="AlbumArtShape"
+                               RadiusX="14"
+                               RadiusY="14"
+                               Fill="{StaticResource ChipBrush}"
+                               Stroke="{StaticResource StrokeBrush}"
+                               StrokeThickness="1" />
+                    <Image x:Name="AlbumArtImage"
+                           Stretch="UniformToFill"
+                           AutomationProperties.AutomationId="MediaAlbumArt"
+                           AutomationProperties.Name="专辑封面：未加载">
+                        <Image.Clip>
+                            <RectangleGeometry Rect="0,0,118,118" RadiusX="14" RadiusY="14" />
+                        </Image.Clip>
+                    </Image>
+                    <Grid IsHitTestVisible="False">
+                        <TextBlock x:Name="AlbumArtPlaceholder"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource IconFont}"
+                                   FontSize="32"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Text="&#xE8D6;" />
+                    </Grid>
                 </Grid>
-            </Grid>
 
-            <Border Grid.Row="0"
-                    Grid.Column="2"
-                    Background="{StaticResource CardBackground}"
-                    BorderBrush="#22FFFFFF"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="12,10">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="12"
-                                      ShadowDepth="2"
-                                      Direction="270"
-                                      Opacity="0.22"
-                                      Color="#000000" />
-                </Border.Effect>
-                <StackPanel VerticalAlignment="Center">
-                    <controls:MarqueeTextBlock x:Name="TitleText"
-                                               Height="33"
-                                               FontFamily="MiSans"
-                                               TextSize="24"
-                                               TextWeight="Bold"
-                                               TextBrush="{StaticResource PrimaryText}"
-                                               Text="No media playing" />
-                    <controls:MarqueeTextBlock x:Name="ArtistText"
-                                               Height="24"
-                                               Margin="0,6,0,0"
-                                               FontFamily="MiSans"
-                                               TextSize="17"
-                                               TextWeight="Bold"
-                                               TextBrush="{StaticResource SecondaryText}"
-                                               Text="Unknown artist" />
-                <TextBlock x:Name="SourceText"
-                           Margin="0,8,0,0"
-                           FontFamily="MiSans"
-                           FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource SecondaryText}"
-                           Text="No source"
-                           TextTrimming="CharacterEllipsis"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="PlaybackStatusText"
-                           Margin="0,3,0,0"
-                           FontFamily="MiSans"
-                           FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource SecondaryText}"
-                           Text="Stopped" />
-                <TextBlock x:Name="AudioStatusText"
-                           Margin="0,3,0,0"
-                           FontFamily="MiSans"
-                           FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource SecondaryText}"
-                           Text=""
-                           TextTrimming="CharacterEllipsis"
-                           Visibility="Collapsed" />
-                </StackPanel>
-            </Border>
+                <Border Grid.Row="0"
+                        Grid.Column="2"
+                        Style="{StaticResource GlassChip}"
+                        Padding="14,10">
+                    <StackPanel VerticalAlignment="Center">
+                        <controls:MarqueeTextBlock x:Name="TitleText"
+                                                   Height="30"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   TextSize="20"
+                                                   TextWeight="Bold"
+                                                   TextBrush="{StaticResource TextPrimaryBrush}"
+                                                   AutomationProperties.AutomationId="MediaTitle"
+                                                   AutomationProperties.Name="标题：No media playing"
+                                                   Text="No media playing" />
+                        <controls:MarqueeTextBlock x:Name="ArtistText"
+                                                   Height="22"
+                                                   Margin="0,5,0,0"
+                                                   FontFamily="{StaticResource UiFont}"
+                                                   TextSize="14"
+                                                   TextWeight="Normal"
+                                                   TextBrush="{StaticResource TextSecondaryBrush}"
+                                                   AutomationProperties.AutomationId="MediaArtist"
+                                                   AutomationProperties.Name="作者：Unknown artist"
+                                                   Text="Unknown artist" />
+                        <TextBlock x:Name="SourceText"
+                                   Margin="0,6,0,0"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Text="No source"
+                                   TextTrimming="CharacterEllipsis"
+                                   Visibility="Collapsed" />
+                        <TextBlock x:Name="PlaybackStatusText"
+                                   Margin="0,4,0,0"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Text="Stopped" />
+                        <TextBlock x:Name="AudioStatusText"
+                                   Margin="0,3,0,0"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="11"
+                                   FontWeight="Normal"
+                                   Foreground="{StaticResource WarningBrush}"
+                                   Text=""
+                                   TextTrimming="CharacterEllipsis"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
 
-            <Border Grid.Row="1"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="3"
-                    Margin="0,10,0,0"
-                    Background="{StaticResource CardBackground}"
-                    BorderBrush="#22FFFFFF"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="12,8">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="12"
-                                      ShadowDepth="2"
-                                      Direction="270"
-                                      Opacity="0.22"
-                                      Color="#000000" />
-                </Border.Effect>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="44" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="44" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="PositionText"
-                               Grid.Column="0"
-                               VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontSize="14"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryText}"
-                               Text="00:00" />
-                    <controls:SpectrumBarsControl x:Name="SpectrumControl"
-                                                  Grid.Column="1"
-                                                  Height="38"
-                                                  Margin="8,0"
-                                                  BarBrush="{StaticResource AlbumAccent}"
-                                                  VerticalAlignment="Center" />
-                    <TextBlock x:Name="DurationText"
-                               Grid.Column="2"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontSize="14"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource PrimaryText}"
-                               Text="--:--" />
-                </Grid>
-            </Border>
-
-            <ProgressBar x:Name="MediaProgressBar"
-                         Grid.Row="2"
-                         Grid.Column="0"
-                         Grid.ColumnSpan="3"
-                         Margin="0,8,0,0"
-                         Minimum="0"
-                         Maximum="1"
-                         Value="0"
-                         PreviewMouseLeftButtonDown="MediaProgressBar_PreviewMouseLeftButtonDown"
-                         PreviewMouseMove="MediaProgressBar_PreviewMouseMove"
-                         PreviewMouseLeftButtonUp="MediaProgressBar_PreviewMouseLeftButtonUp"
-                         LostMouseCapture="MediaProgressBar_LostMouseCapture"
-                         Style="{StaticResource MediaProgressStyle}" />
-
-            <StackPanel Grid.Row="3"
+                <Border Grid.Row="1"
                         Grid.Column="0"
                         Grid.ColumnSpan="3"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom">
-                <Button Content="&#xE892;"
-                        Style="{StaticResource MediaButtonStyle}"
-                        Click="PreviousButton_Click" />
-                <Button x:Name="PlayPauseButton"
-                        Content="&#xE768;"
-                        Margin="12,0"
-                        Style="{StaticResource MediaButtonStyle}"
-                        Click="PlayPauseButton_Click" />
-                <Button Content="&#xE893;"
-                        Style="{StaticResource MediaButtonStyle}"
-                        Click="NextButton_Click" />
-            </StackPanel>
+                        Margin="0,10,0,0"
+                        Style="{StaticResource GlassChip}"
+                        Padding="12,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="46" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PositionText"
+                                   Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{DynamicResource DisplayFont}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   AutomationProperties.AutomationId="MediaPosition"
+                                   AutomationProperties.Name="当前播放时间"
+                                   Text="00:00" />
+                        <controls:SpectrumBarsControl x:Name="SpectrumControl"
+                                                      Grid.Column="1"
+                                                      Height="36"
+                                                      Margin="8,0"
+                                                      VerticalAlignment="Center" />
+                        <TextBlock x:Name="DurationText"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{DynamicResource DisplayFont}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   AutomationProperties.AutomationId="MediaDuration"
+                                   AutomationProperties.Name="总时长"
+                                   Text="--:--" />
+                    </Grid>
+                </Border>
 
-        </Grid>
+                <ProgressBar x:Name="MediaProgressBar"
+                             Grid.Row="2"
+                             Grid.Column="0"
+                             Grid.ColumnSpan="3"
+                             Margin="0,6,0,0"
+                             VerticalAlignment="Center"
+                             Minimum="0"
+                             Maximum="1"
+                             Value="0"
+                             AutomationProperties.AutomationId="MediaProgress"
+                             AutomationProperties.Name="播放进度"
+                             AutomationProperties.HelpText="00:00 / --:--"
+                             PreviewMouseLeftButtonDown="MediaProgressBar_PreviewMouseLeftButtonDown"
+                             PreviewMouseMove="MediaProgressBar_PreviewMouseMove"
+                             PreviewMouseLeftButtonUp="MediaProgressBar_PreviewMouseLeftButtonUp"
+                             LostMouseCapture="MediaProgressBar_LostMouseCapture"
+                             Style="{StaticResource MediaProgressStyle}" />
+
+                <StackPanel Grid.Row="3"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom">
+                    <Button Width="38"
+                            Height="38"
+                            FontSize="13"
+                            Content="&#xE892;"
+                            AutomationProperties.Name="上一曲"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="PreviousButton_Click" />
+                    <Button x:Name="PlayPauseButton"
+                            Width="44"
+                            Height="44"
+                            Margin="16,0"
+                            FontSize="15"
+                            Content="&#xE768;"
+                            AutomationProperties.Name="播放"
+                            Background="{DynamicResource AccentBrush}"
+                            BorderBrush="Transparent"
+                            Foreground="{DynamicResource OnAccentText}"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="PlayPauseButton_Click" />
+                    <Button Width="38"
+                            Height="38"
+                            FontSize="13"
+                            Content="&#xE893;"
+                            AutomationProperties.Name="下一曲"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="NextButton_Click" />
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </Window>
-

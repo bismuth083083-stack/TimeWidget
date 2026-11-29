@@ -1,12 +1,11 @@
-﻿<Window x:Class="TimeWidget.SettingsWidgetWindow"
+<Window x:Class="TimeWidget.SettingsWidgetWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="clr-namespace:TimeWidget.Controls"
         Title="Settings"
-        Width="360"
-        Height="420"
-        MinWidth="340"
-        MinHeight="390"
+        Width="372"
+        Height="432"
+        MinWidth="352"
+        MinHeight="402"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -20,72 +19,78 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem x:Name="TopmostMenuItem"
-                      Header="&#x7F6E;&#x9876;"
+                      Header="置顶"
+                      Icon="&#xE718;"
                       IsCheckable="True"
                       IsChecked="True"
                       Click="TopmostMenuItem_Click" />
             <MenuItem x:Name="LockMenuItem"
-                      Header="&#x9501;&#x5B9A;&#x4F4D;&#x7F6E;"
+                      Header="锁定位置"
+                      Icon="&#xE72E;"
                       IsCheckable="True"
                       Click="LockMenuItem_Click" />
             <MenuItem x:Name="ResizeMenuItem"
-                      Header="&#x5141;&#x8BB8;&#x8C03;&#x6574;&#x5927;&#x5C0F;"
+                      Header="允许调整大小"
+                      Icon="&#xE740;"
                       IsCheckable="True"
                       Click="ResizeMenuItem_Click" />
             <Separator />
-            <MenuItem Header="&#x6253;&#x5F00; Windows &#x8BBE;&#x7F6E;"
+            <MenuItem Header="打开 Windows 设置"
+                      Icon="&#xE713;"
                       Click="OpenSettingsMenuItem_Click" />
-            <MenuItem Header="Exit"
+            <MenuItem Header="关闭小部件"
+                      Icon="&#xE711;"
                       Click="ExitMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="MainBackground" Color="#F21F1E33" />
-        <SolidColorBrush x:Key="SecondaryBackground" Color="#273142" />
-        <SolidColorBrush x:Key="HoverBackground" Color="#303B4F" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#EAF3FF" />
-        <SolidColorBrush x:Key="SecondaryText" Color="#AAB8C8" />
-        <SolidColorBrush x:Key="MutedText" Color="#7F8EA3" />
-        <SolidColorBrush x:Key="AccentText" Color="#A7D8FF" />
-        <SolidColorBrush x:Key="AccentBackground" Color="#A72D8CFF" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#3A4658" />
-
         <Style x:Key="QuickButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="74" />
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="Background" Value="{StaticResource ChipBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="FontFamily" Value="MiSans" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="16">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="8"
-                                                  ShadowDepth="1"
-                                                  Direction="270"
-                                                  Opacity="0.18"
-                                                  Color="#000000" />
-                            </Border.Effect>
+                        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True">
+                            <Border x:Name="ButtonBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{StaticResource ChipCorner}" />
+                            <Border x:Name="HoverOverlay"
+                                    Background="#FFFFFFFF"
+                                    CornerRadius="{StaticResource ChipCorner}"
+                                    Opacity="0" />
                             <ContentPresenter Margin="{TemplateBinding Padding}" />
-                        </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource HoverBackground}" />
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.08" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.14" />
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.97" ScaleY="0.97" />
+                                    </Setter.Value>
+                                </Setter>
                             </Trigger>
                             <Trigger Property="Tag" Value="On">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource AccentBackground}" />
-                                <Setter Property="Foreground" Value="#FFFFFFFF" />
-                                <Setter Property="BorderBrush" Value="#CFA7D8FF" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentText}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -93,144 +98,109 @@
             </Setter>
         </Style>
 
-        <Style x:Key="RoundIconButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <!-- HyperOS thick capsule slider for brightness & volume -->
+        <Style x:Key="CapsuleSliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Background" Value="{StaticResource ChipBrush}" />
+            <Setter Property="Foreground" Value="#3DFFFFFF" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="17">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="8"
-                                                  ShadowDepth="1"
-                                                  Direction="270"
-                                                  Opacity="0.18"
-                                                  Color="#000000" />
-                            </Border.Effect>
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource HoverBackground}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="SliderRepeatButtonStyle" TargetType="RepeatButton">
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="{TemplateBinding Background}"
-                                CornerRadius="4" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="Slider">
-            <Setter Property="Foreground" Value="{StaticResource AccentText}" />
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
-                        <Grid Height="18" VerticalAlignment="Center">
-                            <Border Height="8"
-                                    VerticalAlignment="Center"
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="TrackBg"
                                     Background="{TemplateBinding Background}"
-                                    CornerRadius="4" />
-                            <Track x:Name="PART_Track"
-                                   Height="8"
-                                   VerticalAlignment="Center">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}"
-                                                  Background="{TemplateBinding Foreground}"
-                                                  Style="{StaticResource SliderRepeatButtonStyle}" />
-                                </Track.DecreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb Width="12"
-                                           Height="22"
-                                           Cursor="Hand">
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="Thumb">
-                                                <Border Background="{StaticResource PrimaryText}"
-                                                        BorderBrush="{StaticResource BorderBrush}"
-                                                        BorderThickness="1"
-                                                        CornerRadius="6" />
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}"
-                                                  Background="{StaticResource SecondaryBackground}"
-                                                  Style="{StaticResource SliderRepeatButtonStyle}" />
-                                </Track.IncreaseRepeatButton>
-                            </Track>
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="13" />
+                            <Grid Margin="1" ClipToBounds="True">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static Slider.DecreaseLarge}"
+                                                      Focusable="False"
+                                                      IsTabStop="False">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Margin="0,0,-8,0"
+                                                            CornerRadius="12"
+                                                            Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="16" Height="34" Cursor="Hand">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Grid Background="Transparent">
+                                                        <Border x:Name="Grabber"
+                                                                Width="3"
+                                                                Height="14"
+                                                                CornerRadius="1.5"
+                                                                Background="{DynamicResource AccentBrush}"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsDragging" Value="True">
+                                                            <Setter TargetName="Grabber" Property="Height" Value="18" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static Slider.IncreaseLarge}"
+                                                      Focusable="False"
+                                                      IsTabStop="False">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Background="Transparent" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
                         </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TrackBg" Property="BorderBrush" Value="{StaticResource StrokeStrongBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </Window.Resources>
 
-    <Border Margin="8"
-            CornerRadius="22"
-            Background="{StaticResource MainBackground}"
-            BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="1"
-            Padding="16"
-            SnapsToDevicePixels="True">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="14"
-                              ShadowDepth="2"
-                              Direction="270"
-                              Opacity="0.18"
-                              Color="#000000" />
-        </Border.Effect>
+    <Border Style="{StaticResource WidgetCard}"
+            Padding="16">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="10" />
+                <RowDefinition Height="12" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="14" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="8" />
+                <RowDefinition Height="12" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="8" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <controls:HighlightedTextBlock Grid.Row="0"
-                                           Height="29"
-                                           FontFamily="MiSans"
-                                           FontSize="22"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource PrimaryText}"
-                                           HighlightBrush="#FFFF0000"
-                                           HighlightStart="0"
-                                           HighlightLength="1"
-                                           Text="Quick Settings" />
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource AccentMarker}" Margin="0,0,10,0" />
+                <TextBlock Style="{StaticResource WidgetTitleText}" Text="Quick Settings" />
+            </StackPanel>
 
             <UniformGrid Grid.Row="2"
                          Columns="3"
@@ -262,108 +232,107 @@
 
             <StackPanel Grid.Row="4">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="22" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="42" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               FontFamily="Segoe MDL2 Assets"
-                               FontSize="15"
-                               Foreground="{StaticResource AccentText}"
-                               Text="&#xE706;" />
                     <Slider x:Name="BrightnessSlider"
-                            Grid.Column="1"
-                            Margin="6,0,8,0"
+                            Style="{StaticResource CapsuleSliderStyle}"
                             Minimum="0"
                             Maximum="100"
                             Value="65"
                             ValueChanged="BrightnessSlider_ValueChanged"
                             PreviewMouseLeftButtonUp="BrightnessSlider_PreviewMouseLeftButtonUp" />
+                    <TextBlock Margin="12,0,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="15"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Text="&#xE706;" />
                     <TextBlock x:Name="BrightnessValueText"
-                               Grid.Column="2"
+                               Margin="0,0,12,0"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource SecondaryText}"
+                               IsHitTestVisible="False"
+                               Style="{StaticResource DisplayNumberText}"
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
                                Text="--%" />
                 </Grid>
                 <TextBlock x:Name="BrightnessStatusText"
-                           Margin="28,2,0,0"
-                           FontFamily="MiSans"
+                           Margin="4,3,0,0"
+                           FontFamily="{StaticResource UiFont}"
                            FontSize="10"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource MutedText}"
+                           FontWeight="Normal"
+                           Foreground="{StaticResource TextMutedBrush}"
                            Text=""
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
             <StackPanel Grid.Row="6">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="22" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="42" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               FontFamily="Segoe MDL2 Assets"
-                               FontSize="15"
-                               Foreground="{StaticResource AccentText}"
-                               Text="&#xE995;" />
                     <Slider x:Name="VolumeSlider"
-                            Grid.Column="1"
-                            Margin="6,0,8,0"
+                            Style="{StaticResource CapsuleSliderStyle}"
                             Minimum="0"
                             Maximum="100"
                             Value="42"
                             ValueChanged="VolumeSlider_ValueChanged"
                             PreviewMouseLeftButtonUp="VolumeSlider_PreviewMouseLeftButtonUp" />
+                    <TextBlock Margin="12,0,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="15"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Text="&#xE995;" />
                     <TextBlock x:Name="VolumeValueText"
-                               Grid.Column="2"
+                               Margin="0,0,12,0"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center"
-                               FontFamily="MiSans"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource SecondaryText}"
+                               IsHitTestVisible="False"
+                               Style="{StaticResource DisplayNumberText}"
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
                                Text="--%" />
                 </Grid>
                 <TextBlock x:Name="VolumeStatusText"
-                           Margin="28,2,0,0"
-                           FontFamily="MiSans"
+                           Margin="4,3,0,0"
+                           FontFamily="{StaticResource UiFont}"
                            FontSize="10"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource MutedText}"
+                           FontWeight="Normal"
+                           Foreground="{StaticResource TextMutedBrush}"
                            Text=""
                            TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
-            <Grid Grid.Row="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="BatteryText"
-                           Grid.Column="0"
-                           VerticalAlignment="Center"
-                           FontFamily="MiSans"
-                           FontSize="12"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource SecondaryText}"
-                           Text="Battery  --%" />
-                <Button Grid.Column="1"
-                        Content="&#xE713;"
-                        Style="{StaticResource RoundIconButtonStyle}"
-                        Click="SettingsButton_Click" />
-                <Button Grid.Column="3"
-                        Content="&#xE712;"
-                        Style="{StaticResource RoundIconButtonStyle}"
-                        Click="MoreButton_Click" />
-            </Grid>
+            <StackPanel Grid.Row="8">
+                <Border Height="1"
+                        Margin="0,0,0,10"
+                        Background="{StaticResource RuleBrush}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="BatteryText"
+                               Grid.Column="0"
+                               VerticalAlignment="Center"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="Battery  --%" />
+                    <Button Grid.Column="1"
+                            Content="&#xE713;"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="SettingsButton_Click" />
+                    <Button Grid.Column="3"
+                            Content="&#xE712;"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="MoreButton_Click" />
+                </Grid>
+            </StackPanel>
         </Grid>
     </Border>
 </Window>

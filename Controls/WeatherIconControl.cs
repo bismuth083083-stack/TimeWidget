@@ -70,10 +70,43 @@ public sealed class WeatherIconControl : FrameworkElement
         drawingContext.Pop();
     }
 
+    private static readonly SolidColorBrush SunBrush = CreateFrozenBrush(0xE6, 0xB4, 0x5A);
+    private static readonly SolidColorBrush SunRayBrush = CreateFrozenBrush(0xD9, 0xAE, 0x62);
+    private static readonly SolidColorBrush RainBrush = CreateFrozenBrush(0x78, 0xAE, 0xCB);
+    private static readonly SolidColorBrush SnowBrush = CreateFrozenBrush(0xCB, 0xDC, 0xE6);
+    private static readonly SolidColorBrush FogBrush = CreateFrozenBrush(0xB8, 0xBF, 0xC8, 0xD4);
+    private static readonly SolidColorBrush LightningBrush = CreateFrozenBrush(0xEC, 0xC5, 0x68);
+    private static readonly LinearGradientBrush CloudBrush = CreateFrozenGradient(
+        Color.FromRgb(0xD6, 0xDC, 0xE4),
+        Color.FromRgb(0x9A, 0xA4, 0xB2));
+    private static readonly LinearGradientBrush StormCloudBrush = CreateFrozenGradient(
+        Color.FromRgb(0x8A, 0x92, 0xA0),
+        Color.FromRgb(0x58, 0x60, 0x6E));
+
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(byte a, byte r, byte g, byte b)
+    {
+        SolidColorBrush brush = new(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static LinearGradientBrush CreateFrozenGradient(Color start, Color end)
+    {
+        LinearGradientBrush brush = new(start, end, 90);
+        brush.Freeze();
+        return brush;
+    }
+
     private static void DrawSun(DrawingContext dc, double size, double cx, double cy, double radiusRatio)
     {
-        Brush sunBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xC8, 0x49));
-        Pen rayPen = new(new SolidColorBrush(Color.FromRgb(0xFF, 0xD9, 0x6B)), Math.Max(1.4, size * 0.055))
+        Pen rayPen = new(SunRayBrush, Math.Max(1.4, size * 0.055))
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -89,15 +122,12 @@ public sealed class WeatherIconControl : FrameworkElement
             dc.DrawLine(rayPen, start, end);
         }
 
-        dc.DrawEllipse(sunBrush, null, center, radius, radius);
+        dc.DrawEllipse(SunBrush, null, center, radius, radius);
     }
 
     private static void DrawCloud(DrawingContext dc, double size, bool storm)
     {
-        Brush cloudBrush = new LinearGradientBrush(
-            storm ? Color.FromRgb(0x9A, 0xA5, 0xB8) : Color.FromRgb(0xDE, 0xEB, 0xF7),
-            storm ? Color.FromRgb(0x67, 0x72, 0x86) : Color.FromRgb(0xA9, 0xBD, 0xD0),
-            90);
+        Brush cloudBrush = storm ? StormCloudBrush : CloudBrush;
 
         dc.DrawEllipse(cloudBrush, null, new Point(size * 0.40, size * 0.50), size * 0.20, size * 0.17);
         dc.DrawEllipse(cloudBrush, null, new Point(size * 0.55, size * 0.43), size * 0.24, size * 0.22);
@@ -107,7 +137,7 @@ public sealed class WeatherIconControl : FrameworkElement
 
     private static void DrawRain(DrawingContext dc, double size, int count)
     {
-        Pen rainPen = new(new SolidColorBrush(Color.FromRgb(0x6E, 0xCB, 0xFF)), Math.Max(1.5, size * 0.055))
+        Pen rainPen = new(RainBrush, Math.Max(1.5, size * 0.055))
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -122,7 +152,7 @@ public sealed class WeatherIconControl : FrameworkElement
 
     private static void DrawSnow(DrawingContext dc, double size)
     {
-        Pen snowPen = new(new SolidColorBrush(Color.FromRgb(0xD9, 0xF5, 0xFF)), Math.Max(1.2, size * 0.038))
+        Pen snowPen = new(SnowBrush, Math.Max(1.2, size * 0.038))
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -141,7 +171,7 @@ public sealed class WeatherIconControl : FrameworkElement
 
     private static void DrawFog(DrawingContext dc, double size)
     {
-        Pen fogPen = new(new SolidColorBrush(Color.FromArgb(0xDD, 0xC5, 0xD0, 0xDF)), Math.Max(1.5, size * 0.045))
+        Pen fogPen = new(FogBrush, Math.Max(1.5, size * 0.045))
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round
@@ -165,6 +195,6 @@ public sealed class WeatherIconControl : FrameworkElement
         }
 
         geometry.Freeze();
-        dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(0xFF, 0xD8, 0x4A)), null, geometry);
+        dc.DrawGeometry(LightningBrush, null, geometry);
     }
 }

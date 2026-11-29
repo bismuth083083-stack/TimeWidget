@@ -1,0 +1,130 @@
+<Window x:Class="TimeWidget.GoogleCalendarConfigDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="谷歌日历同步"
+        Width="448"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="CenterOwner">
+    <Border Style="{StaticResource WidgetCard}"
+            Padding="22,20,22,18"
+            MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Border Style="{StaticResource AccentMarker}" Margin="0,0,10,0" />
+                <TextBlock Style="{StaticResource WidgetTitleText}"
+                           FontSize="18"
+                           Text="谷歌日历同步" />
+            </StackPanel>
+
+            <!-- Mode Selector -->
+            <Border Style="{StaticResource GlassChip}" Padding="12,10" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource EyebrowText}" Text="连接方式" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Vertical">
+                        <RadioButton x:Name="IcsModeRadio"
+                                     Content="iCal 链接（只读 · 免配置）"
+                                     GroupName="GCalMode"
+                                     IsChecked="True"
+                                     Checked="ModeRadio_Changed" />
+                        <RadioButton x:Name="OAuthModeRadio"
+                                     Margin="0,8,0,0"
+                                     Content="Google 登录（OAuth 2.0 · 支持读写）"
+                                     GroupName="GCalMode"
+                                     Checked="ModeRadio_Changed" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ICS Panel -->
+            <Border x:Name="IcsPanel" Style="{StaticResource GlassChip}" Padding="14,12" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource EyebrowText}" Text="ICAL 秘密地址（.ICS）" Margin="0,0,0,6" />
+                    <TextBox x:Name="IcsUrlTextBox"
+                             Tag="https://calendar.google.com/calendar/ical/.../basic.ics" />
+                    <TextBlock Margin="0,8,0,0"
+                               FontFamily="{StaticResource UiFont}"
+                               FontSize="11.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               TextWrapping="Wrap"
+                               Text="获取路径：Google 日历网页版 → 设置 → 选择日历 → 整合日历 → 复制「iCal 格式的秘密地址」。" />
+                </StackPanel>
+            </Border>
+
+            <!-- OAuth Panel -->
+            <Border x:Name="OAuthPanel"
+                    Style="{StaticResource GlassChip}"
+                    Padding="14,12"
+                    Margin="0,0,0,12"
+                    Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource EyebrowText}" Text="GOOGLE OAUTH 桌面端凭据" Margin="0,0,0,6" />
+                    <TextBox x:Name="ClientIdTextBox"
+                             Tag="OAuth Client ID（桌面应用类型）" />
+                    <TextBox x:Name="ClientSecretTextBox"
+                             Margin="0,8,0,0"
+                             Tag="Client Secret（可选，视项目配置）" />
+                    <TextBox x:Name="CalendarIdTextBox"
+                             Margin="0,8,0,0"
+                             Tag="日历 ID（默认 primary）" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="AccountStatusText"
+                                   Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="未登录 Google 账号" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="SignOutButton"
+                                    Content="退出登录"
+                                    Padding="10,5"
+                                    FontSize="12"
+                                    Margin="0,0,6,0"
+                                    Visibility="Collapsed"
+                                    Click="SignOutButton_Click" />
+                            <Button x:Name="SignInButton"
+                                    Content="浏览器登录"
+                                    Padding="12,5"
+                                    FontSize="12"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Click="SignInButton_Click" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="StatusText"
+                       Margin="2,0,2,12"
+                       FontFamily="{StaticResource UiFont}"
+                       FontSize="12"
+                       Foreground="{StaticResource InfoBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消"
+                        MinWidth="78"
+                        IsCancel="True"
+                        Click="CancelButton_Click" />
+                <Button x:Name="SaveSyncButton"
+                        Margin="8,0,0,0"
+                        MinWidth="104"
+                        Content="保存并同步"
+                        IsDefault="True"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Click="SaveButton_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

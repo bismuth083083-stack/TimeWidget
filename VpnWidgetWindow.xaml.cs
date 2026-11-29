@@ -116,7 +116,7 @@ public partial class VpnWidgetWindow : Window
         catch (Exception ex)
         {
             Debug.WriteLine($"Failed to open proxy settings: {ex}");
-            MessageBox.Show(this, "Unable to open system proxy settings.", "VPN Shortcuts", MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(this, "无法打开系统代理设置。", "VPN 快捷方式", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -167,7 +167,7 @@ public partial class VpnWidgetWindow : Window
         catch (Exception ex)
         {
             Debug.WriteLine($"Failed to launch {appName}: {ex}");
-            MessageBox.Show(this, $"Unable to open {appName}. Please choose the exe file again.", "VPN Shortcuts", MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(this, $"无法打开 {appName}，请重新选择可执行文件。", "VPN 快捷方式", MessageBoxButton.OK, MessageBoxImage.Information);
             setPath(string.Empty);
             VpnShortcutStore.Save(_shortcutSettings);
         }
@@ -203,8 +203,8 @@ public partial class VpnWidgetWindow : Window
         ProxyStatusInfo status = ProxyStatusService.GetStatus();
         StatusDotText.Text = status.IsEnabled ? "Proxy on" : "Proxy off";
         StatusDotText.Foreground = status.IsEnabled
-            ? (System.Windows.Media.Brush)Resources["AccentText"]
-            : (System.Windows.Media.Brush)Resources["MutedText"];
+            ? (System.Windows.Media.Brush)Application.Current.FindResource("SuccessBrush")
+            : (System.Windows.Media.Brush)Application.Current.FindResource("TextMutedBrush");
         HttpProxyText.Text = $"HTTP: {status.HttpProxy}";
         SocksProxyText.Text = $"SOCKS: {status.SocksProxy}";
     }
@@ -235,8 +235,8 @@ public partial class VpnWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 320;
-        MinHeight = 200;
+        MinWidth = 332;
+        MinHeight = 212;
         ResizeMode = _settings.VpnIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 }

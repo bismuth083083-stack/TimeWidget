@@ -162,10 +162,9 @@ public partial class SettingsWidgetWindow : Window
         TextBlock iconText = new()
         {
             Text = icon,
-            FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
+            FontFamily = (System.Windows.Media.FontFamily)FindResource("IconFont"),
             FontSize = 16,
-            FontWeight = FontWeights.Normal,
-            Foreground = (System.Windows.Media.Brush)Resources["PrimaryText"]
+            FontWeight = FontWeights.Normal
         };
         Grid.SetRow(iconText, 0);
         grid.Children.Add(iconText);
@@ -175,9 +174,9 @@ public partial class SettingsWidgetWindow : Window
             TextBlock arrowText = new()
             {
                 Text = "\uE76C",
-                FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("IconFont"),
                 FontSize = 10,
-                Foreground = (System.Windows.Media.Brush)Resources["MutedText"],
+                Foreground = (System.Windows.Media.Brush)FindResource("TextMutedBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
 
@@ -198,10 +197,9 @@ public partial class SettingsWidgetWindow : Window
         TextBlock titleText = new()
         {
             Text = title,
-            FontFamily = new System.Windows.Media.FontFamily("MiSans"),
-            FontSize = 11,
-            FontWeight = FontWeights.Bold,
-            Foreground = (System.Windows.Media.Brush)Resources["PrimaryText"],
+            FontFamily = (System.Windows.Media.FontFamily)FindResource("UiFont"),
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Bottom
         };
@@ -422,7 +420,7 @@ public partial class SettingsWidgetWindow : Window
         catch (Exception ex)
         {
             Debug.WriteLine($"Failed to open settings URI {uri}: {ex}");
-            MessageBox.Show(this, "Unable to open this Windows settings page.", "Quick Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(this, "无法打开此 Windows 设置页面。", "快捷设置", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -453,8 +451,8 @@ public partial class SettingsWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 340;
-        MinHeight = 390;
+        MinWidth = 352;
+        MinHeight = 402;
         ResizeMode = _settings.QuickSettingsIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 }

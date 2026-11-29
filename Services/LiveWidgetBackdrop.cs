@@ -33,16 +33,13 @@ internal sealed class LiveWidgetBackdrop : IDisposable
         {
             _backdrop.CompositionTarget.BackgroundColor = Colors.Transparent;
             _backdrop.AddHook(BackdropMessage);
-            var policy = new AccentPolicy { State = 3 }; // ACCENT_ENABLE_BLURBEHIND
-            var attribute = new CompositionAttribute { Attribute = 19, Size = (nuint)Marshal.SizeOf<AccentPolicy>() };
-            attribute.Data = Marshal.AllocHGlobal((int)attribute.Size);
-            try
+            // Prefer ACCENT_ENABLE_ACRYLICBLURBEHIND (State=4, true real-time Gaussian Acrylic blur)
+            // with minimal tint (alpha=1) so the foreground tint slider smoothly controls opacity.
+            if (!TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 4, Flags = 2, Color = 0x01181210 })
+                && !TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 3 }))
             {
-                Marshal.StructureToPtr(policy, attribute.Data, false);
-                if (!SetWindowCompositionAttribute(_backdrop.Handle, ref attribute))
-                    throw new InvalidOperationException("Windows did not enable backdrop blur.");
+                throw new InvalidOperationException("Windows did not enable backdrop blur.");
             }
-            finally { Marshal.FreeHGlobal(attribute.Data); }
 
             _foreground.AddHook(ForegroundMessage);
             _card.SizeChanged += CardSizeChanged;
@@ -54,6 +51,18 @@ internal sealed class LiveWidgetBackdrop : IDisposable
             Dispose();
             throw;
         }
+    }
+
+    private static bool TrySetAccent(IntPtr hwnd, AccentPolicy policy)
+    {
+        var attribute = new CompositionAttribute { Attribute = 19, Size = (nuint)Marshal.SizeOf<AccentPolicy>() };
+        attribute.Data = Marshal.AllocHGlobal((int)attribute.Size);
+        try
+        {
+            Marshal.StructureToPtr(policy, attribute.Data, false);
+            return SetWindowCompositionAttribute(hwnd, ref attribute);
+        }
+        finally { Marshal.FreeHGlobal(attribute.Data); }
     }
 
     private static IntPtr BackdropMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

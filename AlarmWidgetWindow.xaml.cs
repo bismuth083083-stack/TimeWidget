@@ -311,8 +311,8 @@ public partial class AlarmWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 320;
-        MinHeight = 320;
+        MinWidth = 332;
+        MinHeight = 332;
         ResizeMode = _storeData.IsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 

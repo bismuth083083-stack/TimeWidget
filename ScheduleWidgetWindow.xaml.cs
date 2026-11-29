@@ -44,7 +44,7 @@ public partial class ScheduleWidgetWindow : Window
         if (_settings.ScheduleWidth.HasValue && _settings.ScheduleHeight.HasValue)
         {
             Width = _settings.ScheduleWidth.Value;
-            Height = Math.Min(_settings.ScheduleHeight.Value, 500);
+            Height = Math.Min(_settings.ScheduleHeight.Value, 512);
         }
 
         RestorePosition();
@@ -178,7 +178,7 @@ public partial class ScheduleWidgetWindow : Window
 
     private void DeleteCourse(CourseScheduleInfo course)
     {
-        MessageBoxResult result = MessageBox.Show(this, $"Delete {course.CourseName}?", "Schedule", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        MessageBoxResult result = ThemedMessageBox.Show(this, $"确定要删除课程「{course.CourseName}」吗？", "课程表", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (result != MessageBoxResult.Yes)
         {
             return;
@@ -222,6 +222,7 @@ public partial class ScheduleWidgetWindow : Window
         }
 
         int todayDay = ToCourseDay(DateTime.Today.DayOfWeek);
+        AddGridRules();
         AddCornerCell();
         for (int day = 1; day <= 7; day++)
         {
@@ -239,6 +240,43 @@ public partial class ScheduleWidgetWindow : Window
         }
     }
 
+    private void AddGridRules()
+    {
+        Brush rule = ResourceBrush("RuleBrush");
+
+        // Horizontal 1px Swiss grid lines below the header and between sections.
+        for (int row = 0; row < MaxSections; row++)
+        {
+            Border hLine = new()
+            {
+                Height = 1,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Background = rule,
+                IsHitTestVisible = false
+            };
+            Grid.SetRow(hLine, row);
+            Grid.SetColumn(hLine, 0);
+            Grid.SetColumnSpan(hLine, 8);
+            ScheduleGrid.Children.Add(hLine);
+        }
+
+        // Vertical 1px Swiss grid lines separating section numbers and each weekday column.
+        for (int col = 0; col < 7; col++)
+        {
+            Border vLine = new()
+            {
+                Width = 1,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Background = rule,
+                IsHitTestVisible = false
+            };
+            Grid.SetColumn(vLine, col);
+            Grid.SetRow(vLine, 0);
+            Grid.SetRowSpan(vLine, MaxSections + 1);
+            ScheduleGrid.Children.Add(vLine);
+        }
+    }
+
     private void AddCornerCell()
     {
         TextBlock text = new()
@@ -246,31 +284,34 @@ public partial class ScheduleWidgetWindow : Window
             Text = "#",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            FontFamily = new FontFamily("MiSans"),
+            FontFamily = Res<FontFamily>("DisplayFont"),
             FontSize = 10,
-            FontWeight = FontWeights.Bold,
-            Foreground = ResourceBrush("MutedText")
+            FontWeight = FontWeights.SemiBold,
+            Foreground = ResourceBrush("TextMutedBrush")
         };
         ScheduleGrid.Children.Add(text);
     }
 
     private void AddDayHeader(int day, bool isToday)
     {
+        bool isWeekend = day >= 6;
         Border border = new()
         {
-            Margin = new Thickness(2),
-            CornerRadius = new CornerRadius(10),
-            Background = isToday ? ResourceBrush("HoverBackground") : Brushes.Transparent
+            Margin = new Thickness(2, 1, 2, 2),
+            CornerRadius = new CornerRadius(8),
+            Background = isToday ? ResourceBrush("AccentSoftBrush") : Brushes.Transparent
         };
         TextBlock text = new()
         {
             Text = DayName(day),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            FontFamily = new FontFamily("MiSans"),
+            FontFamily = Res<FontFamily>("UiFont"),
             FontSize = 11,
-            FontWeight = FontWeights.Bold,
-            Foreground = isToday ? ResourceBrush("AccentText") : ResourceBrush("SecondaryText")
+            FontWeight = isToday ? FontWeights.Bold : FontWeights.SemiBold,
+            Foreground = isToday
+                ? ResourceBrush("AccentBrush")
+                : isWeekend ? ResourceBrush("TextMutedBrush") : ResourceBrush("TextSecondaryBrush")
         };
         border.Child = text;
         Grid.SetColumn(border, day);
@@ -284,10 +325,10 @@ public partial class ScheduleWidgetWindow : Window
             Text = section.ToString(CultureInfo.InvariantCulture),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            FontFamily = new FontFamily("MiSans"),
+            FontFamily = Res<FontFamily>("DisplayFont"),
             FontSize = 11,
-            FontWeight = FontWeights.Bold,
-            Foreground = ResourceBrush("MutedText")
+            FontWeight = FontWeights.SemiBold,
+            Foreground = ResourceBrush("TextMutedBrush")
         };
         Grid.SetRow(text, section);
         ScheduleGrid.Children.Add(text);
@@ -296,56 +337,72 @@ public partial class ScheduleWidgetWindow : Window
     private void AddCourseCard(CourseScheduleInfo course)
     {
         bool isCurrent = IsCurrentCourse(course);
+        Brush accentStrip = isCurrent ? ResourceBrush("AccentBrush") : ColorBrush(course.Color, 0.92);
         Border card = new()
         {
             Margin = new Thickness(2),
-            CornerRadius = new CornerRadius(10),
-            Background = ColorBrush(course.Color, isCurrent ? 0.95 : 0.78),
-            BorderBrush = isCurrent ? ResourceBrush("AccentText") : ColorBrush("#FFFFFF", 0.18),
-            BorderThickness = isCurrent ? new Thickness(2) : new Thickness(1),
-            Padding = new Thickness(5),
+            CornerRadius = new CornerRadius(9),
+            Background = ColorBrush(course.Color, isCurrent ? 0.34 : 0.22),
+            BorderBrush = isCurrent ? ResourceBrush("AccentBrush") : ColorBrush(course.Color, 0.45),
+            BorderThickness = new Thickness(isCurrent ? 1.5 : 1),
+            Padding = new Thickness(6, 4, 5, 4),
             Tag = course,
             Cursor = Cursors.Hand,
-            ToolTip = $"{course.CourseName}\n{course.Location}\n{course.Teacher}\nWeek {course.StartWeek}-{course.EndWeek} {FormatWeekType(course.WeekType)}"
+            ToolTip = $"{course.CourseName}\n{course.Location}\n{course.Teacher}\n第 {course.StartWeek}-{course.EndWeek} 周 · {FormatWeekType(course.WeekType)}"
         };
 
-        StackPanel panel = new();
+        Grid content = new();
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        Border bar = new()
+        {
+            Width = 3,
+            CornerRadius = new CornerRadius(1.5),
+            Margin = new Thickness(0, 1, 0, 1),
+            Background = accentStrip
+        };
+        content.Children.Add(bar);
+
+        StackPanel panel = new() { Margin = new Thickness(5, 0, 0, 0) };
         panel.Children.Add(new TextBlock
         {
             Text = course.CourseName,
-            FontFamily = new FontFamily("MiSans"),
+            FontFamily = Res<FontFamily>("UiFont"),
             FontSize = 11,
-            FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = ResourceBrush("TextPrimaryBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis
         });
         panel.Children.Add(new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(course.Location) ? "No room" : course.Location,
+            Text = string.IsNullOrWhiteSpace(course.Location) ? "未填教室" : course.Location,
             Margin = new Thickness(0, 2, 0, 0),
-            FontFamily = new FontFamily("MiSans"),
-            FontSize = 9,
-            FontWeight = FontWeights.Bold,
-            Foreground = ColorBrush("#FFFFFF", 0.82),
+            FontFamily = Res<FontFamily>("UiFont"),
+            FontSize = 9.5,
+            FontWeight = FontWeights.Normal,
+            Foreground = ResourceBrush("TextSecondaryBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis
         });
         panel.Children.Add(new TextBlock
         {
             Text = $"{course.StartSection}-{course.EndSection} · {course.Teacher}",
-            Margin = new Thickness(0, 2, 0, 0),
-            FontFamily = new FontFamily("MiSans"),
-            FontSize = 8,
-            FontWeight = FontWeights.Bold,
-            Foreground = ColorBrush("#FFFFFF", 0.72),
+            Margin = new Thickness(0, 1, 0, 0),
+            FontFamily = Res<FontFamily>("UiFont"),
+            FontSize = 8.5,
+            FontWeight = FontWeights.Normal,
+            Foreground = ResourceBrush("TextMutedBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis
         });
+        Grid.SetColumn(panel, 1);
+        content.Children.Add(panel);
 
-        card.Child = panel;
+        card.Child = content;
         card.MouseLeftButtonDown += CourseCard_MouseLeftButtonDown;
         ContextMenu menu = new();
-        MenuItem editItem = new() { Header = "Edit" };
+        MenuItem editItem = new() { Header = "编辑课程", Icon = "\uE70F" };
         editItem.Click += (_, _) => EditCourse(course);
-        MenuItem deleteItem = new() { Header = "Delete" };
+        MenuItem deleteItem = new() { Header = "删除课程", Icon = "\uE74D" };
         deleteItem.Click += (_, _) => DeleteCourse(course);
         menu.Items.Add(editItem);
         menu.Items.Add(deleteItem);
@@ -476,22 +533,40 @@ public partial class ScheduleWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 360;
-        MinHeight = 420;
+        MinWidth = 372;
+        MinHeight = 432;
         ResizeMode = _settings.ScheduleIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 
     private void ApplyTheme()
     {
-        bool light = _settings.ScheduleIsLightMode;
-        Resources["MainBackground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#FFF7F8FC" : "#1F1E33"));
-        Resources["SecondaryBackground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#FFECEFF6" : "#273142"));
-        Resources["HoverBackground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#FFDDE6F2" : "#303B4F"));
-        Resources["PrimaryText"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#172033" : "#EAF3FF"));
-        Resources["SecondaryText"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#526175" : "#AAB8C8"));
-        Resources["MutedText"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#7C8798" : "#7F8EA3"));
-        Resources["AccentText"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#2C7DD2" : "#A7D8FF"));
-        Resources["BorderBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? "#D3D9E5" : "#3A4658"));
+        string[] themeKeys =
+        [
+            "MainBackground", "ChipBrush", "ChipHoverBrush", "RuleBrush", "StrokeBrush",
+            "TextPrimaryBrush", "TextSecondaryBrush", "TextMutedBrush", "AccentText", "AccentSoftBrush"
+        ];
+
+        if (_settings.ScheduleIsLightMode)
+        {
+            Resources["MainBackground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F5F6F8FC"));
+            Resources["ChipBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#12000000"));
+            Resources["ChipHoverBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E000000"));
+            Resources["RuleBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22000000"));
+            Resources["StrokeBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E000000"));
+            Resources["TextPrimaryBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF141821"));
+            Resources["TextSecondaryBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B8141821"));
+            Resources["TextMutedBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#78141821"));
+            Resources["AccentText"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFD9382C"));
+            Resources["AccentSoftBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#24FF4A3D"));
+        }
+        else
+        {
+            foreach (string key in themeKeys)
+            {
+                Resources.Remove(key);
+            }
+        }
+
         if (_isLoaded)
         {
             RefreshSchedule();
@@ -500,7 +575,12 @@ public partial class ScheduleWidgetWindow : Window
 
     private Brush ResourceBrush(string key)
     {
-        return Resources[key] as Brush ?? Brushes.White;
+        return TryFindResource(key) as Brush ?? Res<Brush>(key);
+    }
+
+    private static T Res<T>(string key)
+    {
+        return (T)Application.Current.FindResource(key);
     }
 
     private static Brush ColorBrush(string color, double opacity = 1)

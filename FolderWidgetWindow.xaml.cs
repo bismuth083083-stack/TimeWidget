@@ -508,8 +508,8 @@ public partial class FolderWidgetWindow : Window
 
     private void ApplyResizeMode()
     {
-        MinWidth = 320;
-        MinHeight = 320;
+        MinWidth = 332;
+        MinHeight = 332;
         ResizeMode = _settings.FolderIsResizable ? ResizeMode.CanResizeWithGrip : ResizeMode.NoResize;
     }
 

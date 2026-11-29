@@ -22,7 +22,7 @@ public partial class AlarmRingingWindow : Window
         InitializeComponent();
         Alarm = alarm;
         TimeText.Text = alarm.Time.ToString(@"hh\:mm");
-        LabelText.Text = string.IsNullOrWhiteSpace(alarm.Label) ? "Alarm" : alarm.Label;
+        LabelText.Text = string.IsNullOrWhiteSpace(alarm.Label) ? "闹钟" : alarm.Label;
 
         _soundTimer = new DispatcherTimer
         {

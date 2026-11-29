@@ -2,12 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Audio Control"
-        Width="360"
-        Height="160"
-        MinWidth="360"
-        MaxWidth="360"
-        MinHeight="160"
-        MaxHeight="160"
+        Width="376"
+        Height="176"
+        MinWidth="376"
+        MaxWidth="376"
+        MinHeight="176"
+        MaxHeight="176"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -20,64 +20,35 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem x:Name="TopmostMenuItem"
-                      Header="Topmost"
+                      Header="置顶"
+                      Icon="&#xE718;"
                       IsCheckable="True"
                       IsChecked="True"
                       Click="TopmostMenuItem_Click" />
             <MenuItem x:Name="LockMenuItem"
-                      Header="Lock position"
+                      Header="锁定位置"
+                      Icon="&#xE72E;"
                       IsCheckable="True"
                       Click="LockMenuItem_Click" />
             <Separator />
-            <MenuItem Header="Refresh"
+            <MenuItem Header="刷新"
+                      Icon="&#xE72C;"
                       Click="RefreshMenuItem_Click" />
-            <MenuItem Header="Exit"
+            <MenuItem Header="关闭小部件"
+                      Icon="&#xE711;"
                       Click="ExitMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="MainBackground" Color="#F21F1E33" />
-        <SolidColorBrush x:Key="SecondaryBackground" Color="#273142" />
-        <SolidColorBrush x:Key="HoverBackground" Color="#303B4F" />
-        <SolidColorBrush x:Key="PrimaryText" Color="#EAF3FF" />
-        <SolidColorBrush x:Key="SecondaryText" Color="#AAB8C8" />
-        <SolidColorBrush x:Key="MutedText" Color="#7F8EA3" />
-        <SolidColorBrush x:Key="AccentText" Color="#A7D8FF" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#3A4658" />
-
         <Style x:Key="TabButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{StaticResource SecondaryText}" />
-            <Setter Property="FontFamily" Value="MiSans" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="8">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="IconButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="24" />
-            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryText}" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedButtonFocusVisual}" />
             <Setter Property="Template">
@@ -85,53 +56,26 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonBorder"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="8">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="8"
-                                                  ShadowDepth="1"
-                                                  Direction="270"
-                                                  Opacity="0.18"
-                                                  Color="#000000" />
-                            </Border.Effect>
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource HoverBackground}" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource ChipBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <Style x:Key="AudioSliderStyle" TargetType="Slider">
-            <Setter Property="Height" Value="22" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="IsMoveToPointEnabled" Value="True" />
-        </Style>
     </Window.Resources>
 
-    <Border Margin="6"
-            CornerRadius="18"
-            Background="{StaticResource MainBackground}"
-            BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="1"
-            Padding="8,5"
-            SnapsToDevicePixels="True">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="14"
-                              ShadowDepth="2"
-                              Direction="270"
-                              Opacity="0.18"
-                              Color="#000000" />
-        </Border.Effect>
+    <Border Style="{StaticResource WidgetCard}"
+            Padding="12,10">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="18" />
+                <RowDefinition Height="24" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -140,6 +84,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <Border Grid.ColumnSpan="2"
+                        Height="1"
+                        VerticalAlignment="Bottom"
+                        Background="{StaticResource RuleBrush}" />
                 <Button x:Name="MixerTabButton"
                         Grid.Column="0"
                         Content="Mixer"
@@ -153,9 +101,9 @@
                 <Border x:Name="TabIndicator"
                         Grid.Column="0"
                         Height="2"
-                        Width="72"
+                        Width="64"
                         VerticalAlignment="Bottom"
-                        Background="{StaticResource AccentText}"
+                        Background="{DynamicResource AccentBrush}"
                         CornerRadius="1" />
             </Grid>
 
@@ -165,43 +113,38 @@
                 <TextBlock x:Name="EmptySessionsText"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
-                           FontFamily="MiSans"
+                           FontFamily="{StaticResource UiFont}"
                            FontSize="13"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource MutedText}"
+                           FontWeight="Normal"
+                           Foreground="{StaticResource TextMutedBrush}"
                            Text="No audio apps"
                            Visibility="Collapsed" />
-                <ScrollViewer VerticalScrollBarVisibility="Hidden"
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               PanningMode="VerticalOnly">
                     <ItemsControl x:Name="SessionsItemsControl">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Margin="0,0,0,7"
-                                        Padding="9,7"
-                                        BorderThickness="1"
-                                        CornerRadius="14"
+                                        Padding="10,7"
                                         Cursor="Hand"
-                                        MouseLeftButtonDown="SessionItem_MouseLeftButtonDown"
-                                        SnapsToDevicePixels="True">
+                                        MouseLeftButtonDown="SessionItem_MouseLeftButtonDown">
                                     <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{StaticResource SecondaryBackground}" />
-                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Style TargetType="Border" BasedOn="{StaticResource GlassChip}">
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource HoverBackground}" />
+                                                    <Setter Property="Background" Value="{StaticResource ChipHoverBrush}" />
                                                 </Trigger>
                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="Background" Value="#36506C" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentText}" />
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentStrokeBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
                                     <Grid>
                                         <Grid.RowDefinitions>
-                                            <RowDefinition Height="24" />
+                                            <RowDefinition Height="26" />
                                             <RowDefinition Height="24" />
                                         </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
@@ -214,29 +157,32 @@
                                         <TextBlock Grid.RowSpan="2"
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
-                                                   FontFamily="Segoe MDL2 Assets"
-                                                   FontSize="18"
-                                                   Foreground="{StaticResource AccentText}"
+                                                   FontFamily="{StaticResource IconFont}"
+                                                   FontSize="17"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
                                                    Text="{Binding IconGlyph}" />
                                         <TextBlock Grid.Column="1"
                                                    VerticalAlignment="Center"
-                                                   FontFamily="MiSans"
+                                                   FontFamily="{StaticResource UiFont}"
                                                    FontSize="12"
-                                                   FontWeight="Bold"
-                                                   Foreground="{StaticResource PrimaryText}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
                                                    Text="{Binding DisplayName}"
                                                    TextTrimming="CharacterEllipsis" />
                                         <Button Grid.Column="2"
+                                                Width="26"
+                                                Height="26"
+                                                FontSize="11"
                                                 Content="{Binding MuteIcon}"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 Click="SessionMuteButton_Click" />
                                         <TextBlock Grid.Column="3"
                                                    HorizontalAlignment="Right"
                                                    VerticalAlignment="Center"
-                                                   FontFamily="MiSans"
-                                                   FontSize="11"
-                                                   FontWeight="Bold"
-                                                   Foreground="{StaticResource SecondaryText}"
+                                                   FontFamily="{DynamicResource DisplayFont}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
                                                    MouseLeftButtonDown="SessionPercentText_MouseLeftButtonDown"
                                                    Text="{Binding VolumeText}" />
                                         <Slider Grid.Row="1"
@@ -246,8 +192,7 @@
                                                 Maximum="100"
                                                 Value="{Binding VolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 ValueChanged="SessionVolumeSlider_ValueChanged"
-                                                PreviewMouseWheel="SessionVolumeSlider_PreviewMouseWheel"
-                                                Style="{StaticResource AudioSliderStyle}" />
+                                                PreviewMouseWheel="SessionVolumeSlider_PreviewMouseWheel" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -260,44 +205,56 @@
                   Grid.Row="1"
                   Margin="0,8,0,0"
                   Visibility="Collapsed">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="24" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="28" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           FontFamily="Segoe MDL2 Assets"
-                           FontSize="17"
-                           Foreground="{StaticResource AccentText}"
-                           Text="&#xE7F5;" />
-                <Button x:Name="DevicePickerButton"
-                        Grid.Column="1"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Padding="0"
-                        Click="DevicePickerButton_Click">
-                    <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Right"
-                                   Margin="3,0,0,0"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   FontSize="9"
-                                   Foreground="{StaticResource SecondaryText}"
-                                   Text="&#xE70D;" />
-                        <TextBlock x:Name="DeviceNameText"
-                                   FontFamily="MiSans"
-                                   FontSize="11"
-                                   FontWeight="Bold"
-                                   Foreground="{StaticResource PrimaryText}"
-                                   Text="No output device"
-                                   TextTrimming="CharacterEllipsis" />
-                    </DockPanel>
-                </Button>
-                <Button Grid.Column="2"
-                        Content="&#xE72C;"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="RefreshDevicesButton_Click" />
+                <Border Style="{StaticResource GlassChip}"
+                        Padding="12,10"
+                        VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="26" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="34" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource IconFont}"
+                                   FontSize="17"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   Text="&#xE7F5;" />
+                        <Button x:Name="DevicePickerButton"
+                                Grid.Column="1"
+                                Margin="6,0,8,0"
+                                Padding="6,4"
+                                HorizontalContentAlignment="Stretch"
+                                Style="{StaticResource GhostButtonStyle}"
+                                Click="DevicePickerButton_Click">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock DockPanel.Dock="Right"
+                                           Margin="6,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{StaticResource IconFont}"
+                                           FontSize="10"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Text="&#xE70D;" />
+                                <TextBlock x:Name="DeviceNameText"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{StaticResource UiFont}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           Text="No output device"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Button>
+                        <Button Grid.Column="2"
+                                Width="30"
+                                Height="30"
+                                FontSize="12"
+                                Content="&#xE72C;"
+                                Style="{StaticResource IconButtonStyle}"
+                                Click="RefreshDevicesButton_Click" />
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </Border>

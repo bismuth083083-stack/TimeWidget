@@ -14,10 +14,12 @@ public partial class CalendarWidgetWindow : Window
     private const int MaxYear = 2099;
 
     private readonly List<CalendarEventInfo> _events = [];
+    private readonly List<CalendarEventInfo> _googleEvents = [];
     private WidgetSettings _settings = new();
     private DateTime _displayMonth;
     private DateTime _selectedDate;
     private bool _isLoaded;
+    private bool _isSyncingGoogle;
 
     public CalendarWidgetWindow()
     {
@@ -42,12 +44,20 @@ public partial class CalendarWidgetWindow : Window
 
         _events.Clear();
         _events.AddRange(CalendarEventStore.Load());
+        _googleEvents.Clear();
+        _googleEvents.AddRange(GoogleCalendarService.LoadCachedEvents());
 
         DateTime today = DateTime.Today;
         _selectedDate = IsInRange(today) ? today : new DateTime(2026, 1, 1);
         _displayMonth = new DateTime(_selectedDate.Year, _selectedDate.Month, 1);
         RefreshCalendar();
+        UpdateGoogleSyncStatusFromSettings();
         _isLoaded = true;
+
+        if (GoogleCalendarService.LoadSettings().IsConfigured)
+        {
+            _ = SyncGoogleCalendarAsync(silent: true);
+        }
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -109,6 +119,85 @@ public partial class CalendarWidgetWindow : Window
         AddEvent(_selectedDate);
     }
 
+    private async void SyncGoogleMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (!GoogleCalendarService.LoadSettings().IsConfigured)
+        {
+            if (!OpenGoogleConfigDialog()) return;
+        }
+
+        await SyncGoogleCalendarAsync(silent: false);
+    }
+
+    private async void ConfigureGoogleMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenGoogleConfigDialog())
+        {
+            await SyncGoogleCalendarAsync(silent: false);
+        }
+    }
+
+    private bool OpenGoogleConfigDialog()
+    {
+        GoogleCalendarConfigDialog dialog = new() { Owner = this };
+        return dialog.ShowDialog() == true;
+    }
+
+    private async Task SyncGoogleCalendarAsync(bool silent)
+    {
+        if (_isSyncingGoogle) return;
+        _isSyncingGoogle = true;
+        SyncGoogleMenuItem.IsEnabled = false;
+        SyncGoogleButton.IsEnabled = false;
+        SetGoogleStatus("Google 同步中…", isError: false);
+
+        try
+        {
+            DateTime start = _displayMonth.AddMonths(-2);
+            DateTime end = _displayMonth.AddMonths(4);
+            GoogleSyncResult result = await GoogleCalendarService.SyncAsync(start, end);
+            _googleEvents.Clear();
+            _googleEvents.AddRange(result.Events);
+            RefreshCalendar();
+
+            if (result.Success)
+            {
+                SetGoogleStatus($"Google {DateTime.Now:HH:mm} ({result.Events.Count})", isError: false);
+            }
+            else
+            {
+                SetGoogleStatus("Google 同步失败", isError: true);
+                if (!silent)
+                {
+                    ThemedMessageBox.Show(this, result.Message, "谷歌日历同步", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+        }
+        finally
+        {
+            _isSyncingGoogle = false;
+            SyncGoogleMenuItem.IsEnabled = true;
+            SyncGoogleButton.IsEnabled = true;
+        }
+    }
+
+    private void UpdateGoogleSyncStatusFromSettings()
+    {
+        GoogleCalendarSettings gs = GoogleCalendarService.LoadSettings();
+        if (gs.IsConfigured && gs.LastSyncedAtUtc.HasValue)
+        {
+            DateTime local = gs.LastSyncedAtUtc.Value.ToLocalTime().DateTime;
+            SetGoogleStatus($"Google {local:HH:mm}", isError: false);
+        }
+    }
+
+    private void SetGoogleStatus(string text, bool isError)
+    {
+        GoogleSyncStatusText.Text = text;
+        GoogleSyncStatusText.Foreground = Res<Brush>(isError ? "WarningBrush" : "InfoBrush");
+        GoogleSyncStatusText.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void ExitMenuItem_Click(object sender, RoutedEventArgs e)
     {
         Close();
@@ -140,16 +229,32 @@ public partial class CalendarWidgetWindow : Window
         }
     }
 
-    private void DeleteEventButton_Click(object sender, RoutedEventArgs e)
+    private async void DeleteEventButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { CommandParameter: CalendarEventInfo eventInfo })
+        if (sender is not Button { CommandParameter: CalendarEventInfo eventInfo } || eventInfo.IsReadOnly)
         {
             return;
         }
 
-        MessageBoxResult result = MessageBox.Show(this, "Delete this event?", "Calendar", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        string prompt = eventInfo.IsGoogle ? "确定要从谷歌日历删除这条日程吗？" : "确定要删除这条日程吗？";
+        MessageBoxResult result = ThemedMessageBox.Show(this, prompt, "日历", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (result != MessageBoxResult.Yes)
         {
+            return;
+        }
+
+        if (eventInfo.IsGoogle)
+        {
+            var (ok, msg) = await GoogleCalendarService.DeleteGoogleEventAsync(eventInfo);
+            if (!ok)
+            {
+                ThemedMessageBox.Show(this, msg, "谷歌日历", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            _googleEvents.Remove(eventInfo);
+            GoogleCalendarService.SaveCachedEvents(_googleEvents);
+            RefreshCalendar();
             return;
         }
 
@@ -208,44 +313,67 @@ public partial class CalendarWidgetWindow : Window
         bool isCurrentMonth = date.Month == _displayMonth.Month && date.Year == _displayMonth.Year;
         bool isSelected = date.Date == _selectedDate.Date;
         bool isToday = date.Date == DateTime.Today;
-        bool hasEvents = isCurrentMonth && _events.Any(item => item.Date.Date == date.Date);
+        bool hasLocalEvents = isCurrentMonth && _events.Any(item => item.Date.Date == date.Date);
+        bool hasGoogleEvents = isCurrentMonth && _googleEvents.Any(item => item.Date.Date == date.Date);
+        bool hasEvents = hasLocalEvents || hasGoogleEvents;
         bool isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+        Brush selectedBg = isToday ? Res<Brush>("AccentSoftBrush") : Res<Brush>("ChipHoverBrush");
 
         Border border = new()
         {
             Margin = new Thickness(2),
-            CornerRadius = new CornerRadius(16),
-            BorderBrush = isToday ? Brush("#A7D8FF") : Brushes.Transparent,
-            BorderThickness = isToday ? new Thickness(1) : new Thickness(0),
-            Background = isSelected ? Brush("#36506C") : Brushes.Transparent,
+            CornerRadius = new CornerRadius(12),
+            BorderBrush = isSelected && !isToday ? Res<Brush>("AccentStrokeBrush") : Brushes.Transparent,
+            BorderThickness = isSelected && !isToday ? new Thickness(1) : new Thickness(0),
+            Background = isSelected ? selectedBg : Brushes.Transparent,
+            Cursor = Cursors.Hand,
             Tag = date
         };
 
         StackPanel panel = new()
         {
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center
         };
 
-        panel.Children.Add(new TextBlock
+        TextBlock dayText = new()
         {
             Text = date.Day.ToString(CultureInfo.InvariantCulture),
             HorizontalAlignment = HorizontalAlignment.Center,
-            FontFamily = new FontFamily("MiSans"),
+            VerticalAlignment = VerticalAlignment.Center,
+            FontFamily = Res<FontFamily>("DisplayFont"),
             FontSize = 13,
-            FontWeight = FontWeights.Bold,
-            Foreground = isCurrentMonth
-                ? isWeekend ? Brush("#AAB8C8") : Brush("#EAF3FF")
-                : Brush("#566274")
-        });
+            FontWeight = isToday || isSelected ? FontWeights.SemiBold : FontWeights.Normal,
+            Foreground = isToday
+                ? Res<Brush>("OnAccentText")
+                : isCurrentMonth
+                    ? isWeekend ? Res<Brush>("TextMutedBrush") : Res<Brush>("TextPrimaryBrush")
+                    : Res<Brush>("TextMutedBrush"),
+            Opacity = isCurrentMonth || isToday ? 1.0 : 0.45
+        };
+
+        Border dayBadge = new()
+        {
+            Width = 26,
+            Height = 26,
+            CornerRadius = new CornerRadius(13),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Background = isToday ? Res<Brush>("AccentBrush") : Brushes.Transparent,
+            Child = dayText
+        };
+        panel.Children.Add(dayBadge);
 
         panel.Children.Add(new Border
         {
             Width = 4,
             Height = 4,
-            Margin = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 2, 0, 0),
             CornerRadius = new CornerRadius(2),
             HorizontalAlignment = HorizontalAlignment.Center,
-            Background = hasEvents ? Brush("#A7D8FF") : Brushes.Transparent
+            Background = hasLocalEvents
+                ? Res<Brush>("AccentBrush")
+                : hasGoogleEvents ? Res<Brush>("InfoBrush") : Brushes.Transparent
         });
 
         border.Child = panel;
@@ -254,12 +382,12 @@ public partial class CalendarWidgetWindow : Window
         {
             if (!isSelected)
             {
-                border.Background = Brush("#303B4F");
+                border.Background = Res<Brush>("ChipBrush");
             }
         };
         border.MouseLeave += (_, _) =>
         {
-            border.Background = isSelected ? Brush("#36506C") : Brushes.Transparent;
+            border.Background = isSelected ? selectedBg : Brushes.Transparent;
         };
 
         return border;
@@ -289,6 +417,7 @@ public partial class CalendarWidgetWindow : Window
     {
         SelectedDateText.Text = _selectedDate.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
         List<CalendarEventInfo> dayEvents = _events
+            .Concat(_googleEvents)
             .Where(item => item.Date.Date == _selectedDate.Date)
             .OrderBy(item => item.TimeText)
             .ToList();
@@ -312,8 +441,13 @@ public partial class CalendarWidgetWindow : Window
         }
     }
 
-    private void EditEvent(CalendarEventInfo eventInfo)
+    private async void EditEvent(CalendarEventInfo eventInfo)
     {
+        if (eventInfo.IsReadOnly)
+        {
+            return;
+        }
+
         CalendarEventEditDialog dialog = new(eventInfo.Date.Date, eventInfo)
         {
             Owner = this
@@ -321,6 +455,26 @@ public partial class CalendarWidgetWindow : Window
 
         if (dialog.ShowDialog() != true)
         {
+            return;
+        }
+
+        if (eventInfo.IsGoogle)
+        {
+            CalendarEventInfo updated = dialog.EventInfo;
+            updated.Source = eventInfo.Source;
+            updated.ExternalId = eventInfo.ExternalId;
+            updated.IsReadOnly = false;
+            var (ok, msg) = await GoogleCalendarService.UpdateGoogleEventAsync(updated);
+            if (!ok)
+            {
+                ThemedMessageBox.Show(this, msg, "谷歌日历", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            int gIndex = _googleEvents.FindIndex(item => item.ExternalId == eventInfo.ExternalId);
+            if (gIndex >= 0) _googleEvents[gIndex] = updated;
+            GoogleCalendarService.SaveCachedEvents(_googleEvents);
+            RefreshCalendar();
             return;
         }
 
@@ -374,8 +528,8 @@ public partial class CalendarWidgetWindow : Window
         return date.Year is >= MinYear and <= MaxYear;
     }
 
-    private static Brush Brush(string color)
+    private static T Res<T>(string key)
     {
-        return (Brush)new BrushConverter().ConvertFromString(color)!;
+        return (T)Application.Current.FindResource(key);
     }
 }

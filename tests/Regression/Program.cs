@@ -51,22 +51,24 @@ internal static class Program
             Dispatcher.PushFrame(frame);
             var border = (Border)window.Content;
             Check(border.Background is DrawingBrush, "shared appearance attached");
+            var liveMenu = window.ContextMenu.Items.OfType<MenuItem>().Single(x => Equals(x.Header, "实时背景模糊"));
+            Check(liveMenu.IsChecked, "live Gaussian blur enabled by default");
             var drawing = (DrawingGroup)((DrawingBrush)border.Background).Drawing;
-            Check(drawing.Children.Count == 3, "Gaussian wallpaper backing loaded");
-            var tint = (SolidColorBrush)((GeometryDrawing)drawing.Children[^1]).Brush;
-            Check(Math.Abs(tint.Color.A / 255.0 - .5) < .01, "50 percent default");
+            Check(drawing.Children.Count == 3, "live blur glass layers (tint + glow + sheen) loaded");
+            var tint = (SolidColorBrush)((GeometryDrawing)drawing.Children[^3]).Brush;
+            Check(Math.Abs(tint.Color.A / 255.0 - .45) < .01, "45 percent translucent default");
             Check(border.BorderBrush is LinearGradientBrush edge
                 && edge.StartPoint == new Point(1, 0) && edge.EndPoint == new Point(0, 1)
                 && edge.GradientStops[0].Color.A > edge.GradientStops[^1].Color.A,
                 "border highlight fades from upper right to lower left");
-            var menu = window.ContextMenu.Items.OfType<MenuItem>().Single(x => Equals(x.Header, "Background opacity"));
+            var menu = window.ContextMenu.Items.OfType<MenuItem>().Single(x => Equals(x.Header, "背景不透明度"));
             var panel = (StackPanel)((MenuItem)menu.Items[0]).Header;
             var slider = (Slider)panel.Children[1];
             slider.Value = 0;
-            Check(tint.Color.A == 0 && drawing.Children.Count >= 2, "zero tint retains backing");
+            Check(tint.Color.A == 1 && drawing.Children.Count >= 3, "zero tint stays hit-testable in live blur");
             slider.Value = 100;
             Check(tint.Color.A == 255 && window.Opacity == 1, "full tint keeps content opacity");
-            slider.Value = 50;
+            slider.Value = 45;
             Check(window.ActualWidth == 360 && window.ActualHeight == 160, "appearance preserves size");
             var media = new MediaWidgetWindow { Width = 100, Height = 100, Content = new Border { Background = Brushes.Red } };
             media.Show();
@@ -75,7 +77,12 @@ internal static class Program
             media.Close();
             window.Close();
             if (args.Contains("--live")) VerifyLiveBlur();
-            TimeWidget.Models.SettingsStore.Update(s => s.BackgroundOpacities.Remove(nameof(RegressionWidgetWindow)));
+            TimeWidget.Models.SettingsStore.Update(s =>
+            {
+                s.BackgroundOpacities.Remove(nameof(RegressionWidgetWindow));
+                s.LiveBlurWidgets.Remove(nameof(RegressionWidgetWindow));
+                s.DisabledLiveBlurWidgets.Remove(nameof(RegressionWidgetWindow));
+            });
             app.Shutdown();
             Console.WriteLine($"{_checks} regression checks passed.");
         }
@@ -103,8 +110,8 @@ internal static class Program
         try
         {
             var items = widget.ContextMenu.Items.OfType<MenuItem>().ToList();
-            var live = items.Single(x => Equals(x.Header, "Live background blur"));
-            var opacity = items.Single(x => Equals(x.Header, "Background opacity"));
+            var live = items.Single(x => Equals(x.Header, "实时背景模糊"));
+            var opacity = items.Single(x => Equals(x.Header, "背景不透明度"));
             var panel = (StackPanel)((MenuItem)opacity.Items[0]).Header;
             ((Slider)panel.Children[1]).Value = 0;
             live.IsChecked = true;

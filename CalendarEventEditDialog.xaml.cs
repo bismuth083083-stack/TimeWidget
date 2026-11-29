@@ -50,7 +50,7 @@ public partial class CalendarEventEditDialog : Window
         string title = TitleTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(title))
         {
-            ErrorText.Text = "Title is required.";
+            ErrorText.Text = "请输入日程标题。";
             return;
         }
 
@@ -62,13 +62,13 @@ public partial class CalendarEventEditDialog : Window
         {
             if (!int.TryParse(hourText, CultureInfo.InvariantCulture, out int hour) || hour is < 0 or > 23)
             {
-                ErrorText.Text = "Hour must be 00-23.";
+                ErrorText.Text = "小时必须在 00-23 之间。";
                 return;
             }
 
             if (!int.TryParse(minuteText, CultureInfo.InvariantCulture, out int minute) || minute is < 0 or > 55 || minute % 5 != 0)
             {
-                ErrorText.Text = "Minute must use 5-minute steps.";
+                ErrorText.Text = "分钟必须为 5 的倍数（00-55）。";
                 return;
             }
 
@@ -191,8 +191,8 @@ public partial class CalendarEventEditDialog : Window
             Width = size,
             Height = size,
             CornerRadius = new CornerRadius(size / 2),
-            Background = Brush(isSelected ? "#A7D8FF" : "#1AFFFFFF"),
-            BorderBrush = Brush("#334658"),
+            Background = Res<Brush>(isSelected ? "AccentBrush" : "ChipBrush"),
+            BorderBrush = Res<Brush>(isSelected ? "AccentBrush" : "StrokeBrush"),
             BorderThickness = new Thickness(isSelected ? 0 : 1),
             Cursor = Cursors.Hand,
             Child = new TextBlock
@@ -200,10 +200,10 @@ public partial class CalendarEventEditDialog : Window
                 Text = text,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Brush(isSelected ? "#1F1E33" : "#EAF3FF"),
-                FontFamily = new FontFamily("MiSans"),
-                FontSize = 10,
-                FontWeight = FontWeights.Bold
+                Foreground = Res<Brush>(isSelected ? "OnAccentText" : "TextPrimaryBrush"),
+                FontFamily = Res<FontFamily>("DisplayFont"),
+                FontSize = 10.5,
+                FontWeight = isSelected ? FontWeights.Bold : FontWeights.SemiBold
             }
         };
         button.MouseLeftButtonDown += (_, e) =>
@@ -237,10 +237,10 @@ public partial class CalendarEventEditDialog : Window
 
     private static void SetInputFocusVisual(TextBox active, TextBox inactive)
     {
-        active.Background = Brush("#36506C");
-        active.BorderBrush = Brush("#A7D8FF");
-        inactive.Background = Brush("#273142");
-        inactive.BorderBrush = Brush("#3A4658");
+        active.Background = Res<Brush>("AccentSoftBrush");
+        active.BorderBrush = Res<Brush>("AccentBrush");
+        inactive.Background = Res<Brush>("ChipBrush");
+        inactive.BorderBrush = Res<Brush>("StrokeBrush");
     }
 
     private static bool TryParseTime(string timeText, out int hour, out int minute)
@@ -263,9 +263,9 @@ public partial class CalendarEventEditDialog : Window
         return rounded >= 60 ? 55 : Math.Clamp(rounded, 0, 55);
     }
 
-    private static Brush Brush(string color)
+    private static T Res<T>(string key)
     {
-        return (Brush)new BrushConverter().ConvertFromString(color)!;
+        return (T)Application.Current.FindResource(key);
     }
 
     private static CalendarEventInfo CloneEvent(CalendarEventInfo eventInfo)

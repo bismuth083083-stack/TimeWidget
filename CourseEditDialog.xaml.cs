@@ -17,8 +17,8 @@ public partial class CourseEditDialog : Window
     private const string EndWeekPlaceholder = "结束周 1-30";
     private const string NotePlaceholder = "备注，可选";
 
-    private static readonly Brush PlaceholderBrush = new SolidColorBrush(Color.FromRgb(127, 142, 163));
-    private static readonly Brush InputBrush = new SolidColorBrush(Color.FromRgb(234, 243, 255));
+    private static Brush PlaceholderBrush => (Brush)Application.Current.FindResource("TextMutedBrush");
+    private static Brush InputBrush => (Brush)Application.Current.FindResource("TextPrimaryBrush");
 
     private readonly CourseScheduleInfo? _sourceCourse;
 
@@ -36,34 +36,34 @@ public partial class CourseEditDialog : Window
     {
         DayComboBox.ItemsSource = new[]
         {
-            new ComboOption<int>("Mon", 1),
-            new ComboOption<int>("Tue", 2),
-            new ComboOption<int>("Wed", 3),
-            new ComboOption<int>("Thu", 4),
-            new ComboOption<int>("Fri", 5),
-            new ComboOption<int>("Sat", 6),
-            new ComboOption<int>("Sun", 7)
+            new ComboOption<int>("周一", 1),
+            new ComboOption<int>("周二", 2),
+            new ComboOption<int>("周三", 3),
+            new ComboOption<int>("周四", 4),
+            new ComboOption<int>("周五", 5),
+            new ComboOption<int>("周六", 6),
+            new ComboOption<int>("周日", 7)
         };
         DayComboBox.DisplayMemberPath = nameof(ComboOption<int>.Label);
         DayComboBox.SelectedValuePath = nameof(ComboOption<int>.Value);
 
         WeekTypeComboBox.ItemsSource = new[]
         {
-            new ComboOption<CourseWeekType>("All weeks", CourseWeekType.All),
-            new ComboOption<CourseWeekType>("Odd weeks", CourseWeekType.Odd),
-            new ComboOption<CourseWeekType>("Even weeks", CourseWeekType.Even)
+            new ComboOption<CourseWeekType>("全部周", CourseWeekType.All),
+            new ComboOption<CourseWeekType>("单周", CourseWeekType.Odd),
+            new ComboOption<CourseWeekType>("双周", CourseWeekType.Even)
         };
         WeekTypeComboBox.DisplayMemberPath = nameof(ComboOption<CourseWeekType>.Label);
         WeekTypeComboBox.SelectedValuePath = nameof(ComboOption<CourseWeekType>.Value);
 
         ColorComboBox.ItemsSource = new[]
         {
-            new ComboOption<string>("Blue", "#5E8CFF"),
-            new ComboOption<string>("Cyan", "#49C6E5"),
-            new ComboOption<string>("Green", "#7EC8A9"),
-            new ComboOption<string>("Orange", "#FFB86C"),
-            new ComboOption<string>("Pink", "#F48FB1"),
-            new ComboOption<string>("Purple", "#B69CFF")
+            new ComboOption<string>("蓝", "#5E8CFF"),
+            new ComboOption<string>("青", "#49C6E5"),
+            new ComboOption<string>("绿", "#7EC8A9"),
+            new ComboOption<string>("橙", "#FFB86C"),
+            new ComboOption<string>("粉", "#F48FB1"),
+            new ComboOption<string>("紫", "#B69CFF")
         };
         ColorComboBox.DisplayMemberPath = nameof(ComboOption<string>.Label);
         ColorComboBox.SelectedValuePath = nameof(ComboOption<string>.Value);
@@ -110,7 +110,7 @@ public partial class CourseEditDialog : Window
         string name = ReadText(CourseNameTextBox);
         if (string.IsNullOrWhiteSpace(name))
         {
-            ErrorText.Text = "Course name is required.";
+            ErrorText.Text = "请输入课程名称。";
             return;
         }
 
@@ -118,7 +118,7 @@ public partial class CourseEditDialog : Window
             || !TryReadNumber(ReadText(EndSectionTextBox), 1, 12, out int endSection)
             || startSection > endSection)
         {
-            ErrorText.Text = "Sections must be 1-12, and start must be before end.";
+            ErrorText.Text = "节次需在 1-12 之间，且开始节次不能大于结束节次。";
             return;
         }
 
@@ -126,7 +126,7 @@ public partial class CourseEditDialog : Window
             || !TryReadNumber(ReadText(EndWeekTextBox), 1, 30, out int endWeek)
             || startWeek > endWeek)
         {
-            ErrorText.Text = "Weeks must be 1-30, and start must be before end.";
+            ErrorText.Text = "周数需在 1-30 之间，且开始周不能大于结束周。";
             return;
         }
 

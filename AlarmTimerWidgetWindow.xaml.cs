@@ -45,13 +45,14 @@ public partial class AlarmTimerWidgetWindow : Window
         Topmost = _alarmStore.Topmost;
         TopmostMenuItem.IsChecked = _alarmStore.Topmost;
         LockMenuItem.IsChecked = _alarmStore.IsLocked;
-        Width = 360;
-        Height = 160;
+        Width = 372;
+        Height = 172;
 
         int minutes = _settings.TimerDefaultMinutes > 0 ? _settings.TimerDefaultMinutes : 25;
         SetTimerDuration(minutes);
         RestorePosition();
         UpdateUi();
+        UpdateActionButtons();
         _uiTimer.Start();
         _scheduler.Start();
     }
@@ -115,6 +116,7 @@ public partial class AlarmTimerWidgetWindow : Window
             _remainingWhenPaused = GetRemainingTime();
             _timerEndTime = null;
             TimerStartPauseButton.Content = "Start";
+            UpdateActionButtons();
             return;
         }
 
@@ -125,6 +127,7 @@ public partial class AlarmTimerWidgetWindow : Window
 
         _timerEndTime = DateTime.Now + _remainingWhenPaused;
         TimerStartPauseButton.Content = "Pause";
+        UpdateActionButtons();
     }
 
     private void TimerResetButton_Click(object sender, RoutedEventArgs e)
@@ -162,6 +165,8 @@ public partial class AlarmTimerWidgetWindow : Window
             _stopwatch.Start();
             StopwatchStartPauseButton.Content = "Pause";
         }
+
+        UpdateActionButtons();
     }
 
     private void StopwatchResetButton_Click(object sender, RoutedEventArgs e)
@@ -265,6 +270,7 @@ public partial class AlarmTimerWidgetWindow : Window
             _remainingWhenPaused = TimeSpan.Zero;
             TimerDisplayText.Text = "Done";
             TimerStartPauseButton.Content = "Start";
+            UpdateActionButtons();
             SystemSounds.Exclamation.Play();
             return;
         }
@@ -272,10 +278,19 @@ public partial class AlarmTimerWidgetWindow : Window
         TimerDisplayText.Text = remaining.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
     }
 
+    private void UpdateActionButtons()
+    {
+        Style normalStyle = (Style)FindResource("TinyButtonStyle");
+        Style accentStyle = (Style)FindResource("TinyAccentButtonStyle");
+        TimerStartPauseButton.Style = _timerEndTime.HasValue ? accentStyle : normalStyle;
+        StopwatchStartPauseButton.Style = _stopwatch.IsRunning ? accentStyle : normalStyle;
+    }
+
     private void ResetTimer()
     {
         SetTimerDuration(_settings.TimerDefaultMinutes > 0 ? _settings.TimerDefaultMinutes : 25);
         TimerStartPauseButton.Content = "Start";
+        UpdateActionButtons();
     }
 
     private void ResetStopwatch()
@@ -283,27 +298,22 @@ public partial class AlarmTimerWidgetWindow : Window
         _stopwatch.Reset();
         StopwatchStartPauseButton.Content = "Start";
         StopwatchDisplayText.Text = "00:00.00";
+        UpdateActionButtons();
     }
 
     private void ShowAlarmOverview()
     {
-        Window dialog = CreateDialogWindow("Alarms", 300, 300);
+        Window dialog = CreateDialogWindow("闹钟列表", 332, 332);
         Grid root = CreateDialogRoot();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        TextBlock title = CreateDialogTitle("Alarms");
-        root.Children.Add(title);
+        root.Children.Add(CreateDialogTitle("闹钟列表"));
 
         ListBox listBox = new()
         {
-            Margin = new Thickness(0, 12, 0, 12),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = FindBrush("PrimaryText"),
-            FontFamily = new FontFamily("MiSans"),
-            FontWeight = FontWeights.Bold
+            Margin = new Thickness(0, 12, 0, 12)
         };
         Grid.SetRow(listBox, 1);
 
@@ -312,8 +322,8 @@ public partial class AlarmTimerWidgetWindow : Window
             .OrderBy(alarm => alarm.Time)
             .ToList();
         listBox.ItemsSource = alarms.Count == 0
-            ? new[] { "No alarms yet" }
-            : alarms.Select(alarm => $"{alarm.Time:hh\\:mm}  {(string.IsNullOrWhiteSpace(alarm.Label) ? "Alarm" : alarm.Label)}  {(alarm.IsEnabled ? "On" : "Off")}");
+            ? new[] { "暂无闹钟" }
+            : alarms.Select(alarm => $"{alarm.Time:hh\\:mm}  {(string.IsNullOrWhiteSpace(alarm.Label) ? "Alarm" : alarm.Label)}  {(alarm.IsEnabled ? "开" : "关")}");
         root.Children.Add(listBox);
 
         StackPanel buttons = new()
@@ -321,17 +331,17 @@ public partial class AlarmTimerWidgetWindow : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        Button addButton = CreateDialogButton("Add");
+        Button closeButton = CreateDialogButton("关闭");
+        closeButton.Click += (_, _) => dialog.Close();
+        Button addButton = CreateDialogButton("新增", isAccent: true);
+        addButton.Margin = new Thickness(8, 0, 0, 0);
         addButton.Click += (_, _) =>
         {
             dialog.Close();
             AddAlarm();
         };
-        Button closeButton = CreateDialogButton("Close");
-        closeButton.Margin = new Thickness(8, 0, 0, 0);
-        closeButton.Click += (_, _) => dialog.Close();
-        buttons.Children.Add(addButton);
         buttons.Children.Add(closeButton);
+        buttons.Children.Add(addButton);
         Grid.SetRow(buttons, 2);
         root.Children.Add(buttons);
 
@@ -341,14 +351,13 @@ public partial class AlarmTimerWidgetWindow : Window
 
     private void ShowTimerDurationDialog()
     {
-        Window dialog = CreateDialogWindow("Timer", 260, 170);
+        Window dialog = CreateDialogWindow("倒计时设置", 288, 200);
         Grid root = CreateDialogRoot();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        TextBlock title = CreateDialogTitle("Timer minutes");
-        root.Children.Add(title);
+        root.Children.Add(CreateDialogTitle("倒计时（分钟）"));
 
         TextBox minutesBox = CreateDialogTextBox(Math.Max(1, (int)_timerDuration.TotalMinutes).ToString(CultureInfo.InvariantCulture));
         Grid.SetRow(minutesBox, 1);
@@ -359,9 +368,9 @@ public partial class AlarmTimerWidgetWindow : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        Button cancelButton = CreateDialogButton("Cancel");
+        Button cancelButton = CreateDialogButton("取消");
         cancelButton.Click += (_, _) => dialog.Close();
-        Button saveButton = CreateDialogButton("Save");
+        Button saveButton = CreateDialogButton("保存", isAccent: true);
         saveButton.Margin = new Thickness(8, 0, 0, 0);
         saveButton.Click += (_, _) =>
         {
@@ -369,6 +378,7 @@ public partial class AlarmTimerWidgetWindow : Window
             {
                 SetTimerDuration(minutes);
                 TimerStartPauseButton.Content = "Start";
+                UpdateActionButtons();
                 SaveAll();
                 dialog.Close();
             }
@@ -452,8 +462,7 @@ public partial class AlarmTimerWidgetWindow : Window
         return new Grid
         {
             Margin = new Thickness(0),
-            Background = Brushes.Transparent,
-            ClipToBounds = true
+            Background = Brushes.Transparent
         };
     }
 
@@ -461,50 +470,47 @@ public partial class AlarmTimerWidgetWindow : Window
     {
         return new Border
         {
-            Margin = new Thickness(0),
-            Padding = new Thickness(16),
-            CornerRadius = new CornerRadius(22),
-            Background = FindBrush("MainBackground"),
-            BorderBrush = FindBrush("BorderBrush"),
-            BorderThickness = new Thickness(1),
-            Child = root,
-            SnapsToDevicePixels = true,
-            Effect = new System.Windows.Media.Effects.DropShadowEffect
-            {
-                BlurRadius = 14,
-                ShadowDepth = 2,
-                Direction = 270,
-                Opacity = 0.18,
-                Color = Colors.Black
-            }
+            Style = (Style)FindResource("WidgetCard"),
+            Padding = new Thickness(18),
+            Child = root
         };
     }
 
-    private TextBlock CreateDialogTitle(string text)
+    private UIElement CreateDialogTitle(string text)
     {
-        return new TextBlock
+        StackPanel header = new()
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        header.Children.Add(new Border
+        {
+            Style = (Style)FindResource("AccentMarker"),
+            Margin = new Thickness(0, 0, 8, 0)
+        });
+        header.Children.Add(new TextBlock
         {
             Text = text,
-            FontFamily = new FontFamily("MiSans"),
-            FontSize = 22,
-            FontWeight = FontWeights.Bold,
-            Foreground = FindBrush("PrimaryText")
-        };
+            Style = (Style)FindResource("WidgetTitleText"),
+            FontSize = 18
+        });
+        return header;
     }
 
-    private Button CreateDialogButton(string text)
+    private Button CreateDialogButton(string text, bool isAccent = false)
     {
-        return new Button
+        Button button = new()
         {
             Content = text,
-            MinWidth = 64,
-            Height = 30,
-            Background = FindBrush("SecondaryBackground"),
-            BorderBrush = FindBrush("BorderBrush"),
-            Foreground = FindBrush("PrimaryText"),
-            FontFamily = new FontFamily("MiSans"),
-            FontWeight = FontWeights.Bold
+            MinWidth = 68,
+            Height = 32
         };
+        if (isAccent)
+        {
+            button.Style = (Style)FindResource("AccentButtonStyle");
+        }
+
+        return button;
     }
 
     private TextBox CreateDialogTextBox(string text)
@@ -512,51 +518,14 @@ public partial class AlarmTimerWidgetWindow : Window
         return new TextBox
         {
             Text = text,
-            Width = 90,
-            Height = 34,
+            Width = 104,
+            Height = 38,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Background = FindBrush("SecondaryBackground"),
-            BorderBrush = FindBrush("BorderBrush"),
-            BorderThickness = new Thickness(1),
-            Foreground = FindBrush("PrimaryText"),
-            CaretBrush = FindBrush("PrimaryText"),
-            FontFamily = new FontFamily("MiSans"),
-            FontSize = 16,
-            FontWeight = FontWeights.Bold,
-            TextAlignment = TextAlignment.Center,
-            Padding = new Thickness(8, 3, 8, 3),
-            FocusVisualStyle = null,
-            Template = CreateRoundedDialogTextBoxTemplate()
+            FontFamily = (FontFamily)FindResource("DisplayFont"),
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            TextAlignment = TextAlignment.Center
         };
-    }
-
-    private ControlTemplate CreateRoundedDialogTextBoxTemplate()
-    {
-        FrameworkElementFactory contentHost = new(typeof(ScrollViewer), "PART_ContentHost");
-        contentHost.SetValue(FrameworkElement.MarginProperty, new TemplateBindingExtension(Control.PaddingProperty));
-
-        FrameworkElementFactory border = new(typeof(Border), "TextBoxBorder");
-        border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
-        border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
-        border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
-        border.AppendChild(contentHost);
-
-        ControlTemplate template = new(typeof(TextBox));
-        template.VisualTree = border;
-        Trigger focusedTrigger = new()
-        {
-            Property = IsKeyboardFocusedProperty,
-            Value = true
-        };
-        focusedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, FindBrush("AccentText"), "TextBoxBorder"));
-        template.Triggers.Add(focusedTrigger);
-        return template;
-    }
-
-    private Brush FindBrush(string key)
-    {
-        return (Brush)FindResource(key);
     }
 }

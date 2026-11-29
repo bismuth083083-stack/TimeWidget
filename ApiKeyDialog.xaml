@@ -2,57 +2,57 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="API Key"
-        Width="360"
-        Height="170"
+        Width="388"
+        Height="216"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-    <Border CornerRadius="18"
-            Background="#F21F1E33"
-            BorderBrush="#3A4658"
-            BorderThickness="1"
-            Padding="18"
+    <Border Style="{StaticResource WidgetCard}"
+            Padding="20"
             MouseLeftButtonDown="Window_MouseLeftButtonDown">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="12" />
+                <RowDefinition Height="14" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock FontFamily="MiSans"
-                       FontSize="18"
-                       FontWeight="Bold"
-                       Foreground="#EAF3FF"
-                       Text="OpenAI API Key" />
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource AccentMarker}" />
+                <TextBlock Margin="10,0,0,0"
+                           Style="{StaticResource WidgetTitleText}"
+                           FontSize="18"
+                           Text="OpenAI API Key" />
+            </StackPanel>
+
             <PasswordBox x:Name="ApiKeyBox"
                          Grid.Row="2"
-                         Height="30"
-                         Background="#273142"
-                         BorderBrush="#3A4658"
-                         Foreground="#EAF3FF"
-                         FontFamily="MiSans"
-                         Padding="8,4" />
+                         Height="34" />
+
             <TextBlock x:Name="ErrorText"
                        Grid.Row="3"
-                       Margin="0,8,0,0"
-                       FontFamily="MiSans"
+                       Margin="2,8,0,0"
+                       FontFamily="{StaticResource UiFont}"
                        FontSize="12"
-                       Foreground="#FF8A8A" />
+                       Foreground="{StaticResource DangerBrush}" />
+
             <StackPanel Grid.Row="4"
                         Orientation="Horizontal"
                         HorizontalAlignment="Right">
-                <Button Content="Cancel"
-                        Padding="12,5"
+                <Button Content="取消"
+                        MinWidth="80"
+                        IsCancel="True"
                         Click="CancelButton_Click" />
-                <Button Content="Save"
+                <Button Content="保存"
                         Margin="8,0,0,0"
-                        Padding="12,5"
+                        MinWidth="80"
+                        IsDefault="True"
+                        Style="{StaticResource AccentButtonStyle}"
                         Click="SaveButton_Click" />
             </StackPanel>
         </Grid>

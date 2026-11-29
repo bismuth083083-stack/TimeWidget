@@ -126,8 +126,8 @@ public partial class AudioControlWidgetWindow : Window
         MixerPanel.Visibility = isOutput ? Visibility.Collapsed : Visibility.Visible;
         DevicePanel.Visibility = isOutput ? Visibility.Visible : Visibility.Collapsed;
         TabIndicator.SetValue(Grid.ColumnProperty, isOutput ? 1 : 0);
-        MixerTabButton.Foreground = isOutput ? FindBrush("MutedText") : FindBrush("AccentText");
-        DeviceTabButton.Foreground = isOutput ? FindBrush("AccentText") : FindBrush("MutedText");
+        MixerTabButton.Foreground = isOutput ? FindBrush("TextMutedBrush") : FindBrush("TextPrimaryBrush");
+        DeviceTabButton.Foreground = isOutput ? FindBrush("TextPrimaryBrush") : FindBrush("TextMutedBrush");
         _settings.AudioControlSelectedTab = isOutput ? "Output" : "Mixer";
     }
 
@@ -234,14 +234,21 @@ public partial class AudioControlWidgetWindow : Window
         ContextMenu menu = new();
         if (_devices.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "No output devices", IsEnabled = false });
+            menu.Items.Add(new MenuItem
+            {
+                Header = "无可用输出设备",
+                Icon = "\uE7F5",
+                IsEnabled = false
+            });
         }
 
         foreach (AudioDeviceInfo device in _devices)
         {
             MenuItem item = new()
             {
-                Header = $"{(device.IsDefault ? "✓ " : string.Empty)}{device.DisplayName}",
+                Header = device.DisplayName,
+                Icon = "\uE7F5",
+                IsChecked = device.IsDefault,
                 Tag = device.DeviceId
             };
             item.Click += async (_, _) =>
@@ -255,8 +262,8 @@ public partial class AudioControlWidgetWindow : Window
                 }
                 else
                 {
-                    DeviceNameText.Text = "Switch failed";
-                    DevicePickerButton.ToolTip = _deviceService.LastError ?? "Windows could not switch the output device.";
+                    DeviceNameText.Text = "切换失败";
+                    DevicePickerButton.ToolTip = _deviceService.LastError ?? "Windows 无法切换输出设备。";
                 }
             };
             menu.Items.Add(item);
@@ -369,7 +376,7 @@ public partial class AudioControlWidgetWindow : Window
 
     private Brush FindBrush(string key)
     {
-        return (Brush)FindResource(key);
+        return (Brush)Application.Current.FindResource(key);
     }
 
     private sealed class AudioSessionItem : INotifyPropertyChanged
