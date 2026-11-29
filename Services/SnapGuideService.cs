@@ -19,28 +19,47 @@ public static class SnapGuideService
         HideTimer.Tick += (_, _) =>
         {
             HideTimer.Stop();
-            HideGuides();
+            HideAll();
         };
     }
 
-    public static void ShowVertical(double x)
+    public static void ShowVertical(double x, bool autoHide = true)
     {
         Window guide = GetOrCreateGuide(ref _verticalGuide);
+        UpdateBrush(guide);
         guide.Left = Math.Round(x);
         guide.Top = SystemParameters.VirtualScreenTop;
-        guide.Width = 1;
+        guide.Width = 1.5;
         guide.Height = SystemParameters.VirtualScreenHeight;
-        ShowGuide(guide);
+        ShowGuide(guide, autoHide);
     }
 
-    public static void ShowHorizontal(double y)
+    public static void ShowHorizontal(double y, bool autoHide = true)
     {
         Window guide = GetOrCreateGuide(ref _horizontalGuide);
+        UpdateBrush(guide);
         guide.Left = SystemParameters.VirtualScreenLeft;
         guide.Top = Math.Round(y);
         guide.Width = SystemParameters.VirtualScreenWidth;
-        guide.Height = 1;
-        ShowGuide(guide);
+        guide.Height = 1.5;
+        ShowGuide(guide, autoHide);
+    }
+
+    public static void HideVertical() => _verticalGuide?.Hide();
+    public static void HideHorizontal() => _horizontalGuide?.Hide();
+
+    public static void HideAll()
+    {
+        HideTimer.Stop();
+        _verticalGuide?.Hide();
+        _horizontalGuide?.Hide();
+    }
+
+    private static void UpdateBrush(Window guide)
+    {
+        Brush guideBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
+            ?? new SolidColorBrush(Color.FromRgb(0xFF, 0x4A, 0x3D));
+        guide.Background = guideBrush;
     }
 
     private static Window GetOrCreateGuide(ref Window? guide)
@@ -50,27 +69,23 @@ public static class SnapGuideService
             return guide;
         }
 
-        Brush guideBrush = Application.Current?.TryFindResource("AccentBrush") as Brush
-            ?? new SolidColorBrush(Color.FromRgb(0xFF, 0x4A, 0x3D));
-
         guide = new Window
         {
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             AllowsTransparency = true,
-            Background = guideBrush,
             Opacity = 0.85,
             Topmost = true,
             IsHitTestVisible = false,
             ShowActivated = false,
             Focusable = false
         };
-
+        UpdateBrush(guide);
         return guide;
     }
 
-    private static void ShowGuide(Window guide)
+    private static void ShowGuide(Window guide, bool autoHide)
     {
         if (!guide.IsVisible)
         {
@@ -78,12 +93,9 @@ public static class SnapGuideService
         }
 
         HideTimer.Stop();
-        HideTimer.Start();
-    }
-
-    private static void HideGuides()
-    {
-        _verticalGuide?.Hide();
-        _horizontalGuide?.Hide();
+        if (autoHide)
+        {
+            HideTimer.Start();
+        }
     }
 }

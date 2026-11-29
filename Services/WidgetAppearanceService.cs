@@ -198,6 +198,7 @@ public static class WidgetAppearanceService
             || window.Content is not Border border) return;
         border.BorderBrush = DirectionalBorder;
         if (Application.Current.TryFindResource("CardShadow") is Effect shadow) border.Effect = shadow;
+        WindowSnapService.AttachLiveMagneticSnap(window, border);
         if (key != nameof(MediaWidgetWindow))
         {
             _ = new Appearance(window, border, key);
