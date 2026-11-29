@@ -105,10 +105,10 @@
     <DropShadowEffect x:Key="ThumbShadow" BlurRadius="8" ShadowDepth="1" Direction="270" Opacity="0.45" Color="#000000" />
     <DropShadowEffect x:Key="AccentGlow" BlurRadius="16" ShadowDepth="0" Opacity="0.55" Color="#FF4A3D" />
 
-    <sys:Double x:Key="RadiusLarge">8</sys:Double>
-    <CornerRadius x:Key="CardCorner">8</CornerRadius>
-    <CornerRadius x:Key="ChipCorner">8</CornerRadius>
-    <CornerRadius x:Key="ControlCorner">6</CornerRadius>
+    <sys:Double x:Key="RadiusLarge">16</sys:Double>
+    <CornerRadius x:Key="CardCorner">16</CornerRadius>
+    <CornerRadius x:Key="ChipCorner">10</CornerRadius>
+    <CornerRadius x:Key="ControlCorner">8</CornerRadius>
 
     <!-- ============================== Focus ============================== -->
     <Style x:Key="RoundedButtonFocusVisual">
