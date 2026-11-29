@@ -2,6 +2,8 @@ namespace TimeWidget.Models;
 
 public sealed class WidgetSettings
 {
+    public bool HasSavedLayout { get; set; }
+    public List<string> OpenWidgets { get; set; } = new();
     public Dictionary<string, double> BackgroundOpacities { get; set; } = new();
     public HashSet<string> LiveBlurWidgets { get; set; } = new();
     public HashSet<string> DisabledLiveBlurWidgets { get; set; } = new();

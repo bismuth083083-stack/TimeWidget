@@ -22,6 +22,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         WidgetAppearanceService.Initialize();
+        WidgetLayoutService.Initialize(this);
         if (!string.Equals(
                 Environment.GetEnvironmentVariable("TIMEWIDGET_SKIP_STARTUP_REGISTRATION"),
                 "1",
@@ -31,10 +32,13 @@ public partial class App : Application
         }
 
         InitializeTrayIcon();
+        WidgetLayoutService.RestoreLayoutOnStartup();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        WidgetLayoutService.BeginShutdown();
+
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = false;
@@ -75,7 +79,11 @@ public partial class App : Application
         accent.Click += (_, _) => new AccentColorDialog(WidgetAppearanceService.CurrentAccentColor).ShowDialog();
         menu.Items.Add(accent);
         MenuItem exit = new() { Header = "退出 TimeWidget", Icon = "\uE7E8" };
-        exit.Click += (_, _) => Shutdown();
+        exit.Click += (_, _) =>
+        {
+            WidgetLayoutService.BeginShutdown();
+            Shutdown();
+        };
         menu.Items.Add(exit);
         menu.Closed += (_, _) => _trayAnchor?.Hide();
         return menu;
