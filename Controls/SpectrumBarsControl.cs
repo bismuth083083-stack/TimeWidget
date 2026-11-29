@@ -37,6 +37,16 @@ public sealed class SpectrumBarsControl : FrameworkElement
                 DefaultBarBrush,
                 FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty AccentColorProperty =
+        DependencyProperty.Register(
+            nameof(AccentColor),
+            typeof(Color?),
+            typeof(SpectrumBarsControl),
+            new FrameworkPropertyMetadata(
+                null,
+                FrameworkPropertyMetadataOptions.AffectsRender,
+                OnAccentColorChanged));
+
     public double[] Values
     {
         get => (double[])GetValue(ValuesProperty);
@@ -53,8 +63,15 @@ public sealed class SpectrumBarsControl : FrameworkElement
         set => SetValue(BarBrushProperty, value);
     }
 
+    public Color? AccentColor
+    {
+        get => (Color?)GetValue(AccentColorProperty);
+        set => SetValue(AccentColorProperty, value);
+    }
+
     private Brush? _cachedHeightBrush;
     private double _cachedHeight = -1;
+    private Color _cachedBaseColor;
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -87,23 +104,41 @@ public sealed class SpectrumBarsControl : FrameworkElement
             return BarBrush ?? DefaultBarBrush;
         }
 
-        if (_cachedHeightBrush is null || Math.Abs(_cachedHeight - height) > 0.5)
+        Color baseColor = AccentColor ?? Services.WidgetAppearanceService.CurrentAccentColor;
+        if (_cachedHeightBrush is null
+            || Math.Abs(_cachedHeight - height) > 0.5
+            || _cachedBaseColor != baseColor)
         {
+            Color bottom = Color.FromArgb(0xB8, baseColor.R, baseColor.G, baseColor.B);
+            Color mid = BlendTowardWhite(baseColor, 0.24, 0xF0);
+            Color upper = BlendTowardWhite(baseColor, 0.65, 0xFA);
+            Color topWhite = Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC);
+
             LinearGradientBrush gradient = new()
             {
                 MappingMode = BrushMappingMode.Absolute,
                 StartPoint = new Point(0, height),
                 EndPoint = new Point(0, 0)
             };
-            gradient.GradientStops.Add(new GradientStop(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF), 0.0));
-            gradient.GradientStops.Add(new GradientStop(Color.FromArgb(0xE8, 0xF5, 0xF7, 0xFA), 0.52));
-            gradient.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xFF, 0x4A, 0x3D), 1.0));
+            gradient.GradientStops.Add(new GradientStop(bottom, 0.0));
+            gradient.GradientStops.Add(new GradientStop(mid, 0.45));
+            gradient.GradientStops.Add(new GradientStop(upper, 0.78));
+            gradient.GradientStops.Add(new GradientStop(topWhite, 1.0));
             gradient.Freeze();
             _cachedHeightBrush = gradient;
             _cachedHeight = height;
+            _cachedBaseColor = baseColor;
         }
 
         return _cachedHeightBrush;
+    }
+
+    private static Color BlendTowardWhite(Color color, double amount, byte alpha)
+    {
+        byte r = (byte)Math.Clamp(Math.Round(color.R + (255 - color.R) * amount), 0, 255);
+        byte g = (byte)Math.Clamp(Math.Round(color.G + (255 - color.G) * amount), 0, 255);
+        byte b = (byte)Math.Clamp(Math.Round(color.B + (255 - color.B) * amount), 0, 255);
+        return Color.FromArgb(alpha, r, g, b);
     }
 
     private static Brush CreateDefaultBarBrush()
@@ -113,11 +148,18 @@ public sealed class SpectrumBarsControl : FrameworkElement
             StartPoint = new Point(0, 1),
             EndPoint = new Point(0, 0)
         };
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF), 0.0));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE8, 0xF5, 0xF7, 0xFA), 0.52));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xFF, 0x4A, 0x3D), 1.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xB8, 0xFF, 0x4A, 0x3D), 0.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0xFF, 0x76, 0x6C), 0.45));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC), 1.0));
         brush.Freeze();
         return brush;
+    }
+
+    private static void OnAccentColorChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (SpectrumBarsControl)dependencyObject;
+        control._cachedHeightBrush = null;
+        control.InvalidateVisual();
     }
 
     private static void OnValuesChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
