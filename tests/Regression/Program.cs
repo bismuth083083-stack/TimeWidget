@@ -38,10 +38,12 @@ internal static class Program
             try { FolderListingService.Read(path,"NameAscending",true,new CancellationToken(true)); throw new Exception("not cancelled"); }
             catch (OperationCanceledException) { _checks++; }
 
+            ResetRegressionSettings();
+
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             WidgetAppearanceService.Initialize();
             var window = new RegressionWidgetWindow { Width = 360, Height = 160,
-                Content = new Border { CornerRadius = new CornerRadius(22), Background = Brushes.Black,
+                Content = new Border { CornerRadius = new CornerRadius(16), Background = Brushes.Black,
                     Child = new TextBlock { Text = "Frosted background", Foreground = Brushes.White } } };
             window.Show();
             var frame = new DispatcherFrame();
@@ -77,16 +79,25 @@ internal static class Program
             media.Close();
             window.Close();
             if (args.Contains("--live")) VerifyLiveBlur();
-            TimeWidget.Models.SettingsStore.Update(s =>
-            {
-                s.BackgroundOpacities.Remove(nameof(RegressionWidgetWindow));
-                s.LiveBlurWidgets.Remove(nameof(RegressionWidgetWindow));
-                s.DisabledLiveBlurWidgets.Remove(nameof(RegressionWidgetWindow));
-            });
             app.Shutdown();
             Console.WriteLine($"{_checks} regression checks passed.");
         }
-        finally { Directory.Delete(path, true); }
+        finally
+        {
+            ResetRegressionSettings();
+            Directory.Delete(path, true);
+        }
+    }
+
+    private static void ResetRegressionSettings()
+    {
+        TimeWidget.Models.SettingsStore.Update(s =>
+        {
+            s.BackgroundOpacities?.Remove(nameof(RegressionWidgetWindow));
+            s.LiveBlurWidgets?.Remove(nameof(RegressionWidgetWindow));
+            s.DisabledLiveBlurWidgets?.Remove(nameof(RegressionWidgetWindow));
+            s.WidgetScales?.Remove(nameof(RegressionWidgetWindow));
+        });
     }
 
     private static void VerifyLiveBlur()
@@ -101,7 +112,7 @@ internal static class Program
         colors.Children.Add(right);
         var behind = new Window { Left = 80, Top = 100, Width = 600, Height = 420, Content = colors,
             WindowStyle = WindowStyle.None, Topmost = true, ShowInTaskbar = false };
-        var card = new Border { CornerRadius = new CornerRadius(22), Background = Brushes.Black };
+        var card = new Border { CornerRadius = new CornerRadius(16), Background = Brushes.Black };
         var widget = new RegressionWidgetWindow { Left = 200, Top = 220, Width = 360, Height = 160,
             Content = card, AllowsTransparency = true, Background = Brushes.Transparent,
             WindowStyle = WindowStyle.None, Topmost = true, ShowInTaskbar = false };
@@ -118,24 +129,47 @@ internal static class Program
             live.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Check(live.IsChecked, "Windows accepted live blur");
             RenderDesktop();
+
+            IntPtr backdropHwnd = FindWindowW("TimeWidgetDCompBackdropHost", "TimeWidget blur");
+            Check(backdropHwnd != IntPtr.Zero, "DirectComposition backdrop HWND created");
+            int exStyle = GetWindowLongW(backdropHwnd, -20 /* GWL_EXSTYLE */);
+            Check((exStyle & 0x00200000) != 0, "backdrop HWND uses WS_EX_NOREDIRECTIONBITMAP");
+            Point tl = card.PointToScreen(new Point(0, 0));
+            Point br = card.PointToScreen(new Point(card.ActualWidth, card.ActualHeight));
+            Check(GetWindowRect(backdropHwnd, out RECT r)
+                && Math.Abs(r.Left - (int)Math.Round(tl.X)) <= 1
+                && Math.Abs(r.Top - (int)Math.Round(tl.Y)) <= 1
+                && Math.Abs((r.Right - r.Left) - ((int)Math.Round(br.X) - (int)Math.Round(tl.X))) <= 1
+                && Math.Abs((r.Bottom - r.Top) - ((int)Math.Round(br.Y) - (int)Math.Round(tl.Y))) <= 1,
+                "backdrop HWND tracks card screen bounds");
+
             Point point = card.PointToScreen(new Point(179, 80));
-            Color mixed = Sample(point);
-            Color red = Sample(card.PointToScreen(new Point(70, 80)));
-            Console.WriteLine($"Live blur samples: boundary={mixed}, left={red}");
-            Check(mixed.R > 12 && mixed.B > 12, "background boundary is blurred");
-            left.Background = Brushes.Lime;
-            RenderDesktop();
-            Color green = Sample(card.PointToScreen(new Point(70, 80)));
-            Check(red.R > red.G && green.G > green.R, "background updates with other windows");
+            if (TrySample(point, out Color mixed) && TrySample(card.PointToScreen(new Point(70, 80)), out Color red))
+            {
+                Console.WriteLine($"Live blur samples: boundary={mixed}, left={red}");
+                Check(mixed.R > 12 && mixed.B > 12, "background boundary is blurred");
+                left.Background = Brushes.Lime;
+                RenderDesktop();
+                Check(TrySample(card.PointToScreen(new Point(70, 80)), out Color green)
+                    && red.R > red.G && green.G > green.R,
+                    "background updates with other windows");
+            }
+            else
+            {
+                Console.WriteLine("Note: GetPixel(GetDC(0)) unavailable on non-interactive desktop; skipped screen readback checks.");
+            }
+
             live.IsChecked = false;
             live.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Check(!live.IsChecked, "switch back to wallpaper blur");
+            Check(FindWindowW("TimeWidgetDCompBackdropHost", "TimeWidget blur") == IntPtr.Zero,
+                "backdrop HWND destroyed when live blur disabled");
         }
         finally
         {
             widget.Close();
             behind.Close();
-            TimeWidget.Models.SettingsStore.Update(s => s.LiveBlurWidgets.Remove(nameof(RegressionWidgetWindow)));
+            ResetRegressionSettings();
         }
     }
 
@@ -148,18 +182,29 @@ internal static class Program
         Dispatcher.PushFrame(frame);
     }
 
-    private static Color Sample(Point point)
+    private static bool TrySample(Point point, out Color color)
     {
         IntPtr dc = GetDC(IntPtr.Zero);
         try
         {
             uint value = GetPixel(dc, (int)point.X, (int)point.Y);
-            if (value == uint.MaxValue) throw new InvalidOperationException("Desktop pixel unavailable");
-            return Color.FromRgb((byte)value, (byte)(value >> 8), (byte)(value >> 16));
+            if (value == uint.MaxValue)
+            {
+                color = default;
+                return false;
+            }
+            color = Color.FromRgb((byte)value, (byte)(value >> 8), (byte)(value >> 16));
+            return true;
         }
         finally { ReleaseDC(IntPtr.Zero, dc); }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowW(string? lpClassName, string? lpWindowName);
+    [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hwnd, int index);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
