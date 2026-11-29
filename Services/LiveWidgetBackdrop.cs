@@ -33,10 +33,9 @@ internal sealed class LiveWidgetBackdrop : IDisposable
         {
             _backdrop.CompositionTarget.BackgroundColor = Colors.Transparent;
             _backdrop.AddHook(BackdropMessage);
-            // Prefer ACCENT_ENABLE_ACRYLICBLURBEHIND (State=4, true real-time Gaussian Acrylic blur)
-            // with minimal tint (alpha=1) so the foreground tint slider smoothly controls opacity.
-            if (!TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 4, Flags = 2, Color = 0x01181210 })
-                && !TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 3 }))
+            // Use ACCENT_ENABLE_BLURBEHIND (State=3) because Windows 11 ignores SetWindowRgn
+            // on ACCENT_ENABLE_ACRYLICBLURBEHIND (State=4), causing square corner bleed behind 24px rounded cards.
+            if (!TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 3 }))
             {
                 throw new InvalidOperationException("Windows did not enable backdrop blur.");
             }
@@ -102,11 +101,13 @@ internal sealed class LiveWidgetBackdrop : IDisposable
         int y = (int)Math.Round(topLeft.Y);
         int width = Math.Max(1, (int)Math.Round(bottomRight.X) - x);
         int height = Math.Max(1, (int)Math.Round(bottomRight.Y) - y);
-        var shape = (width, height, (int)Math.Round(
-            2 * _card.CornerRadius.TopLeft * VisualTreeHelper.GetDpi(_card).DpiScaleX));
+        // Account for both DPI and Mini Mode LayoutTransform scaling, and inset by 1px so blur never bleeds past anti-aliased corners.
+        double effectiveScale = width / _card.ActualWidth;
+        int diameter = Math.Max(0, (int)Math.Round(2 * _card.CornerRadius.TopLeft * effectiveScale));
+        var shape = (width, height, diameter);
         if (_shape != shape)
         {
-            IntPtr region = CreateRoundRectRgn(0, 0, width + 1, height + 1, shape.Item3, shape.Item3);
+            IntPtr region = CreateRoundRectRgn(1, 1, Math.Max(2, width), Math.Max(2, height), diameter, diameter);
             if (region != IntPtr.Zero)
             {
                 if (SetWindowRgn(_backdrop.Handle, region, true) != 0) _shape = shape;
