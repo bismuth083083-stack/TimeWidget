@@ -33,9 +33,17 @@ internal sealed class LiveWidgetBackdrop : IDisposable
         {
             _backdrop.CompositionTarget.BackgroundColor = Colors.Transparent;
             _backdrop.AddHook(BackdropMessage);
-            // Use ACCENT_ENABLE_BLURBEHIND (State=3) because Windows 11 ignores SetWindowRgn
-            // on ACCENT_ENABLE_ACRYLICBLURBEHIND (State=4), causing square corner bleed behind 24px rounded cards.
-            if (!TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 3 }))
+
+            // Windows 11 native DWM rounded corners (8px) + suppress default DWM border so corners match CardCorner pixel-for-pixel.
+            int roundPref = 2; // DWMWCP_ROUND
+            DwmSetWindowAttribute(_backdrop.Handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref roundPref, sizeof(int));
+            uint noBorder = 0xFFFFFFFE; // DWMWA_COLOR_NONE
+            DwmSetWindowAttribute(_backdrop.Handle, 34 /* DWMWA_BORDER_COLOR */, ref noBorder, sizeof(uint));
+
+            // Prefer ACCENT_ENABLE_ACRYLICBLURBEHIND (State=4, true Gaussian Acrylic blur) with minimal tint alpha=1,
+            // falling back to ACCENT_ENABLE_BLURBEHIND (State=3).
+            if (!TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 4, Flags = 2, Color = 0x01181210 })
+                && !TrySetAccent(_backdrop.Handle, new AccentPolicy { State = 3 }))
             {
                 throw new InvalidOperationException("Windows did not enable backdrop blur.");
             }
@@ -101,13 +109,14 @@ internal sealed class LiveWidgetBackdrop : IDisposable
         int y = (int)Math.Round(topLeft.Y);
         int width = Math.Max(1, (int)Math.Round(bottomRight.X) - x);
         int height = Math.Max(1, (int)Math.Round(bottomRight.Y) - y);
-        // Account for both DPI and Mini Mode LayoutTransform scaling, and inset by 1px so blur never bleeds past anti-aliased corners.
+
+        // Keep SetWindowRgn for Windows 10 compatibility (Windows 11 uses DWMWA_WINDOW_CORNER_PREFERENCE above).
         double effectiveScale = width / _card.ActualWidth;
         int diameter = Math.Max(0, (int)Math.Round(2 * _card.CornerRadius.TopLeft * effectiveScale));
         var shape = (width, height, diameter);
         if (_shape != shape)
         {
-            IntPtr region = CreateRoundRectRgn(1, 1, Math.Max(2, width), Math.Max(2, height), diameter, diameter);
+            IntPtr region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
             if (region != IntPtr.Zero)
             {
                 if (SetWindowRgn(_backdrop.Handle, region, true) != 0) _shape = shape;
@@ -133,6 +142,10 @@ internal sealed class LiveWidgetBackdrop : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct CompositionAttribute { public int Attribute; public IntPtr Data; public nuint Size; }
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref uint attrValue, int attrSize);
     [DllImport("user32.dll")]
     private static extern bool SetWindowCompositionAttribute(IntPtr hwnd, ref CompositionAttribute attribute);
     [DllImport("user32.dll")]

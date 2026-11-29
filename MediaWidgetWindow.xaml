@@ -159,8 +159,8 @@
                 </Rectangle.Effect>
             </Rectangle>
             <Rectangle x:Name="AlbumDimOverlay"
-                       RadiusX="24"
-                       RadiusY="24"
+                       RadiusX="8"
+                       RadiusY="8"
                        Visibility="Collapsed"
                        IsHitTestVisible="False">
                 <Rectangle.Fill>

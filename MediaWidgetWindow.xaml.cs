@@ -192,7 +192,7 @@ public partial class MediaWidgetWindow : Window
     private void MediaContentGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         Rect roundedBounds = new(0, 0, MediaContentGrid.ActualWidth, MediaContentGrid.ActualHeight);
-        RectangleGeometry roundedClip = new(roundedBounds, 24, 24);
+        RectangleGeometry roundedClip = new(roundedBounds, 8, 8);
         MediaContentGrid.Clip = roundedClip;
         AlbumDimOverlay.Clip = roundedClip.Clone();
     }
