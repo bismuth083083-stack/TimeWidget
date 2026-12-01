@@ -269,11 +269,13 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Row="1"
+                <Border x:Name="SpectrumWellBorder"
+                        Grid.Row="1"
                         Grid.Column="0"
                         Grid.ColumnSpan="3"
                         Margin="0,10,0,0"
                         Style="{StaticResource GlassChip}"
+                        CornerRadius="10"
                         Padding="12,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -295,6 +297,7 @@
                                                       Grid.Column="1"
                                                       Height="36"
                                                       Margin="8,0"
+                                                      EnableDarkWell="True"
                                                       VerticalAlignment="Center" />
                         <TextBlock x:Name="DurationText"
                                    Grid.Column="2"

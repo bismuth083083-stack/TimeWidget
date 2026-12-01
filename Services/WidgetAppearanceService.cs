@@ -19,8 +19,12 @@ public static class WidgetAppearanceService
     private static readonly Lazy<Task<BitmapSource?>> Wallpaper = new(LoadBlurredWallpaperAsync);
     private static readonly Brush DirectionalBorder = CreateDirectionalBorder();
     private static bool _initialized;
+    private static DispatcherTimer? _wallpaperAccentTimer;
+    private static int _wallpaperRefreshVersion;
+    private static bool _wallpaperRefreshInFlight;
 
     public static Color CurrentAccentColor { get; private set; } = Color.FromRgb(0xFF, 0x4A, 0x3D);
+    public static bool CurrentAccentFromWallpaper { get; private set; }
     public static string CurrentDisplayFontPreset { get; private set; } = "SpotifyMix";
 
     public static void Initialize()
@@ -37,6 +41,7 @@ public static class WidgetAppearanceService
         try
         {
             var settings = SettingsStore.Load();
+
             if (!string.IsNullOrWhiteSpace(settings.AccentColorHex))
             {
                 try
@@ -51,8 +56,140 @@ public static class WidgetAppearanceService
             {
                 ApplyDisplayFont(settings.DisplayFontPreset);
             }
+
+            SetAccentFromWallpaper(settings.AccentFromWallpaper);
+            if (CurrentAccentFromWallpaper)
+            {
+                _ = RefreshAccentFromWallpaperAsync();
+            }
         }
         catch { }
+    }
+
+    internal static void SetAccentFromWallpaper(bool enabled)
+    {
+        if (CurrentAccentFromWallpaper != enabled)
+        {
+            _wallpaperRefreshVersion++;
+        }
+
+        CurrentAccentFromWallpaper = enabled;
+        UpdateWallpaperAccentTimer();
+    }
+
+    internal static async Task<Cam16ColorScheme?> ExtractWallpaperSchemeAsync()
+    {
+        try
+        {
+            return await Task.Run<Cam16ColorScheme?>(() =>
+            {
+                string? wallpaperPath = ResolveCurrentWallpaperPath();
+                if (string.IsNullOrWhiteSpace(wallpaperPath))
+                {
+                    return null;
+                }
+
+                BitmapImage image = new();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.DecodePixelWidth = 384;
+                image.UriSource = new Uri(wallpaperPath, UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
+
+                return ColorHarmonyService.ExtractCam16Scheme(image, isWallpaper: true);
+            });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Wallpaper accent extraction failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static async Task RefreshAccentFromWallpaperAsync()
+    {
+        if (!CurrentAccentFromWallpaper || _wallpaperRefreshInFlight)
+        {
+            return;
+        }
+
+        int version = _wallpaperRefreshVersion;
+        _wallpaperRefreshInFlight = true;
+        try
+        {
+            Cam16ColorScheme? scheme = await ExtractWallpaperSchemeAsync();
+            if (scheme is not null && version == _wallpaperRefreshVersion)
+            {
+                SaveAccentPreferences(scheme.PrimaryAccent, fromWallpaper: true);
+            }
+        }
+        finally
+        {
+            _wallpaperRefreshInFlight = false;
+        }
+    }
+
+    private static void UpdateWallpaperAccentTimer()
+    {
+        if (Application.Current?.Dispatcher is null || Application.Current.Dispatcher.HasShutdownStarted)
+        {
+            return;
+        }
+
+        void SyncTimer()
+        {
+            if (CurrentAccentFromWallpaper)
+            {
+                if (_wallpaperAccentTimer is null)
+                {
+                    _wallpaperAccentTimer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMinutes(5)
+                    };
+                    _wallpaperAccentTimer.Tick += async (_, _) =>
+                    {
+                        if (CurrentAccentFromWallpaper)
+                        {
+                            await RefreshAccentFromWallpaperAsync();
+                        }
+                    };
+                }
+
+                if (!_wallpaperAccentTimer.IsEnabled)
+                {
+                    _wallpaperAccentTimer.Start();
+                }
+            }
+            else
+            {
+                _wallpaperAccentTimer?.Stop();
+            }
+        }
+
+        if (Application.Current.Dispatcher.CheckAccess())
+        {
+            SyncTimer();
+        }
+        else
+        {
+            Application.Current.Dispatcher.BeginInvoke((Action)SyncTimer);
+        }
+    }
+
+    private static string? ResolveCurrentWallpaperPath()
+    {
+        StringBuilder path = new(32768);
+        SystemParametersInfo(0x73, (uint)path.Capacity, path, 0);
+        string wallpaperPath = path.ToString();
+        if (!File.Exists(wallpaperPath))
+        {
+            wallpaperPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+        }
+
+        return File.Exists(wallpaperPath) ? wallpaperPath : null;
     }
 
     public static void ApplyAccentColor(Color color)
@@ -67,13 +204,13 @@ public static class WidgetAppearanceService
             (byte)Math.Min(255, solid.B + 22));
         Color soft = Color.FromArgb(0x33, solid.R, solid.G, solid.B);
         Color stroke = Color.FromArgb(0x99, solid.R, solid.G, solid.B);
-        Color lightText = Color.FromRgb(
-            (byte)Math.Min(255, solid.R + 28),
-            (byte)Math.Min(255, solid.G + 36),
-            (byte)Math.Min(255, solid.B + 38));
-
-        double luminance = (0.299 * solid.R + 0.587 * solid.G + 0.114 * solid.B) / 255.0;
-        Color onAccent = luminance > 0.72 ? Color.FromRgb(0x10, 0x12, 0x18) : Colors.White;
+        ColorHarmonyService.RgbToHct(solid.R, solid.G, solid.B, out double hue, out double chroma, out double tone);
+        Color lightText = ColorHarmonyService.HctToColor(
+            hue, chroma * 0.78, Math.Clamp(tone + 8.0, 78.0, 86.0));
+        Color darkForeground = ColorHarmonyService.DarkOnAccentColor;
+        Color lightForeground = ColorHarmonyService.LightOnAccentColor;
+        Color onAccent = ColorHarmonyService.ComputeContrastRatio(darkForeground, solid)
+            >= ColorHarmonyService.ComputeContrastRatio(lightForeground, solid) ? darkForeground : lightForeground;
 
         UpdateResourceBrush("AccentBrush", solid);
         UpdateResourceBrush("AccentBackground", solid);
@@ -95,11 +232,16 @@ public static class WidgetAppearanceService
         }
     }
 
-    public static void SaveAccentColor(Color color)
+    internal static void SaveAccentPreferences(Color color, bool fromWallpaper)
     {
         ApplyAccentColor(color);
+        SetAccentFromWallpaper(fromWallpaper);
         string hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-        SettingsStore.Update(s => s.AccentColorHex = hex);
+        SettingsStore.Update(s =>
+        {
+            s.AccentColorHex = hex;
+            s.AccentFromWallpaper = fromWallpaper;
+        });
     }
 
     private static readonly HashSet<string> InstalledSystemFonts =

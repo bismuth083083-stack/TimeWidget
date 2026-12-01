@@ -27,6 +27,10 @@ public sealed class SpectrumBarsControl : FrameworkElement
             new FrameworkPropertyMetadata(Array.Empty<double>(), OnValuesChanged));
 
     private static readonly Brush DefaultBarBrush = CreateDefaultBarBrush();
+    private static readonly Brush DarkWellFillBrush = CreateFrozenBrush(Color.FromArgb(0x3E, 0x08, 0x0A, 0x10));
+    private static readonly Pen DarkWellBorderPen = CreateFrozenPen(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF), 0.75);
+    private static readonly Brush BarShadowBrush = CreateFrozenBrush(Color.FromArgb(0x5A, 0x04, 0x06, 0x0C));
+    private static readonly Pen BarOutlinePen = CreateFrozenPen(Color.FromArgb(0x48, 0x05, 0x07, 0x0D), 0.65);
 
     public static readonly DependencyProperty BarBrushProperty =
         DependencyProperty.Register(
@@ -45,7 +49,26 @@ public sealed class SpectrumBarsControl : FrameworkElement
             new FrameworkPropertyMetadata(
                 null,
                 FrameworkPropertyMetadataOptions.AffectsRender,
-                OnAccentColorChanged));
+                OnColorPropertyChanged));
+
+    public static readonly DependencyProperty SecondaryColorProperty =
+        DependencyProperty.Register(
+            nameof(SecondaryColor),
+            typeof(Color?),
+            typeof(SpectrumBarsControl),
+            new FrameworkPropertyMetadata(
+                null,
+                FrameworkPropertyMetadataOptions.AffectsRender,
+                OnColorPropertyChanged));
+
+    public static readonly DependencyProperty EnableDarkWellProperty =
+        DependencyProperty.Register(
+            nameof(EnableDarkWell),
+            typeof(bool),
+            typeof(SpectrumBarsControl),
+            new FrameworkPropertyMetadata(
+                false,
+                FrameworkPropertyMetadataOptions.AffectsRender));
 
     public double[] Values
     {
@@ -69,9 +92,22 @@ public sealed class SpectrumBarsControl : FrameworkElement
         set => SetValue(AccentColorProperty, value);
     }
 
+    public Color? SecondaryColor
+    {
+        get => (Color?)GetValue(SecondaryColorProperty);
+        set => SetValue(SecondaryColorProperty, value);
+    }
+
+    public bool EnableDarkWell
+    {
+        get => (bool)GetValue(EnableDarkWellProperty);
+        set => SetValue(EnableDarkWellProperty, value);
+    }
+
     private Brush? _cachedHeightBrush;
     private double _cachedHeight = -1;
     private Color _cachedBaseColor;
+    private Color _cachedSecondaryColor;
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -79,10 +115,25 @@ public sealed class SpectrumBarsControl : FrameworkElement
 
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
 
+        double padX = EnableDarkWell ? 5.0 : 0.0;
+        double padY = EnableDarkWell ? 3.0 : 0.0;
+        if (EnableDarkWell)
+        {
+            drawingContext.DrawRoundedRectangle(
+                DarkWellFillBrush,
+                DarkWellBorderPen,
+                new Rect(0, 0, ActualWidth, ActualHeight),
+                8,
+                8);
+        }
+
+        double innerWidth = Math.Max(4, ActualWidth - padX * 2);
+        double innerHeight = Math.Max(4, ActualHeight - padY * 2);
+
         double[] values = Values;
         int count = values.Length == 0 ? 32 : values.Length;
         double gap = 3;
-        double barWidth = Math.Max(2, (ActualWidth - gap * (count - 1)) / count);
+        double barWidth = Math.Max(2, (innerWidth - gap * (count - 1)) / count);
         double radius = Math.Min(barWidth / 2, 2.5);
         Brush fillBrush = ResolveBarBrush(ActualHeight);
 
@@ -90,10 +141,25 @@ public sealed class SpectrumBarsControl : FrameworkElement
         {
             double sample = i < values.Length && double.IsFinite(values[i]) ? values[i] : 0;
             double value = Math.Clamp(sample * HeightMultiplier, 0, 1);
-            double barHeight = Math.Min(ActualHeight, Math.Max(2, ActualHeight * value));
-            double x = i * (barWidth + gap);
-            double y = ActualHeight - barHeight;
-            drawingContext.DrawRoundedRectangle(fillBrush, null, new Rect(x, y, barWidth, barHeight), radius, radius);
+            double barHeight = Math.Min(innerHeight, Math.Max(2, innerHeight * value));
+            double x = padX + i * (barWidth + gap);
+            double y = padY + (innerHeight - barHeight);
+
+            // Soft dark drop-outline separation so bright peaks stay sharp on high-key covers.
+            double shadowHeight = Math.Min(innerHeight - (y - padY), barHeight + 0.9);
+            drawingContext.DrawRoundedRectangle(
+                BarShadowBrush,
+                null,
+                new Rect(x - 0.35, y + 0.85, barWidth + 0.7, shadowHeight),
+                radius,
+                radius);
+
+            drawingContext.DrawRoundedRectangle(
+                fillBrush,
+                BarOutlinePen,
+                new Rect(x, y, barWidth, barHeight),
+                radius,
+                radius);
         }
     }
 
@@ -105,14 +171,17 @@ public sealed class SpectrumBarsControl : FrameworkElement
         }
 
         Color baseColor = AccentColor ?? Services.WidgetAppearanceService.CurrentAccentColor;
+        Color secondaryColor = SecondaryColor ?? DeriveSecondaryFallback(baseColor);
+
         if (_cachedHeightBrush is null
             || Math.Abs(_cachedHeight - height) > 0.5
-            || _cachedBaseColor != baseColor)
+            || _cachedBaseColor != baseColor
+            || _cachedSecondaryColor != secondaryColor)
         {
-            Color bottom = Color.FromArgb(0xB8, baseColor.R, baseColor.G, baseColor.B);
-            Color mid = BlendTowardWhite(baseColor, 0.24, 0xF0);
-            Color upper = BlendTowardWhite(baseColor, 0.65, 0xFA);
-            Color topWhite = Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC);
+            Color bottom = Color.FromArgb(0xE2, secondaryColor.R, secondaryColor.G, secondaryColor.B);
+            Color mid = Color.FromArgb(0xFF, baseColor.R, baseColor.G, baseColor.B);
+            Color upper = BlendTowardWhite(baseColor, 0.58, 0xFC);
+            Color topWhite = Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFF);
 
             LinearGradientBrush gradient = new()
             {
@@ -121,16 +190,27 @@ public sealed class SpectrumBarsControl : FrameworkElement
                 EndPoint = new Point(0, 0)
             };
             gradient.GradientStops.Add(new GradientStop(bottom, 0.0));
-            gradient.GradientStops.Add(new GradientStop(mid, 0.45));
+            gradient.GradientStops.Add(new GradientStop(mid, 0.48));
             gradient.GradientStops.Add(new GradientStop(upper, 0.78));
             gradient.GradientStops.Add(new GradientStop(topWhite, 1.0));
             gradient.Freeze();
+
             _cachedHeightBrush = gradient;
             _cachedHeight = height;
             _cachedBaseColor = baseColor;
+            _cachedSecondaryColor = secondaryColor;
         }
 
         return _cachedHeightBrush;
+    }
+
+    private static Color DeriveSecondaryFallback(Color baseColor)
+    {
+        Services.ColorHarmonyService.RgbToHct(baseColor.R, baseColor.G, baseColor.B, out double h, out double c, out double t);
+        return Services.ColorHarmonyService.HctToColor(
+            (h + 26.0) % 360.0,
+            Math.Clamp(c * 0.94, 24.0, 82.0),
+            Math.Clamp(t - 12.0, 54.0, 64.0));
     }
 
     private static Color BlendTowardWhite(Color color, double amount, byte alpha)
@@ -148,14 +228,28 @@ public sealed class SpectrumBarsControl : FrameworkElement
             StartPoint = new Point(0, 1),
             EndPoint = new Point(0, 0)
         };
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xB8, 0xFF, 0x4A, 0x3D), 0.0));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xF0, 0xFF, 0x76, 0x6C), 0.45));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC), 1.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE2, 0xD8, 0x35, 0x52), 0.0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xFF, 0x4A, 0x3D), 0.48));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFF), 1.0));
         brush.Freeze();
         return brush;
     }
 
-    private static void OnAccentColorChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        SolidColorBrush brush = new(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Pen CreateFrozenPen(Color color, double thickness)
+    {
+        Pen pen = new(CreateFrozenBrush(color), thickness);
+        pen.Freeze();
+        return pen;
+    }
+
+    private static void OnColorPropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (SpectrumBarsControl)dependencyObject;
         control._cachedHeightBrush = null;

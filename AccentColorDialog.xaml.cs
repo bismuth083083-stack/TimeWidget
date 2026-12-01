@@ -23,6 +23,8 @@ public partial class AccentColorDialog : Window
     ];
 
     private readonly Color _originalColor;
+    private readonly bool _originalAccentFromWallpaper;
+    private int _wallpaperPreviewVersion;
     private double _hue;
     private double _sat = 1;
     private double _val = 1;
@@ -36,9 +38,21 @@ public partial class AccentColorDialog : Window
     {
         InitializeComponent();
         _originalColor = initialColor;
+        _originalAccentFromWallpaper = WidgetAppearanceService.CurrentAccentFromWallpaper;
         SelectedColor = initialColor;
         BuildPresets();
-        Loaded += (_, _) => SetFromColor(initialColor, updateLive: false);
+        Loaded += (_, _) =>
+        {
+            WidgetAppearanceService.SetAccentFromWallpaper(false);
+            _updating = true;
+            try
+            {
+                WallpaperAutoCheckBox.IsChecked = _originalAccentFromWallpaper;
+            }
+            finally { _updating = false; }
+
+            SetFromColor(initialColor, updateLive: false);
+        };
     }
 
     private void BuildPresets()
@@ -78,7 +92,11 @@ public partial class AccentColorDialog : Window
             GTextBox.Text = SelectedColor.G.ToString(CultureInfo.InvariantCulture);
             BTextBox.Text = SelectedColor.B.ToString(CultureInfo.InvariantCulture);
             PreviewHexText.Text = hex;
-            if (updateLive) WidgetAppearanceService.ApplyAccentColor(SelectedColor);
+            if (updateLive)
+            {
+                _wallpaperPreviewVersion++;
+                WidgetAppearanceService.ApplyAccentColor(SelectedColor);
+            }
         }
         finally { _updating = false; }
     }
@@ -96,6 +114,7 @@ public partial class AccentColorDialog : Window
             GTextBox.Text = SelectedColor.G.ToString(CultureInfo.InvariantCulture);
             BTextBox.Text = SelectedColor.B.ToString(CultureInfo.InvariantCulture);
             PreviewHexText.Text = hex;
+            _wallpaperPreviewVersion++;
             WidgetAppearanceService.ApplyAccentColor(SelectedColor);
         }
         finally { _updating = false; }
@@ -199,18 +218,61 @@ public partial class AccentColorDialog : Window
     private void ResetButton_Click(object sender, RoutedEventArgs e) =>
         SetFromColor(Color.FromRgb(0xFF, 0x4A, 0x3D), updateLive: true);
 
-    private void ApplyButton_Click(object sender, RoutedEventArgs e)
+    private async void WallpaperAutoCheckBox_Changed(object sender, RoutedEventArgs e)
     {
-        WidgetAppearanceService.SaveAccentColor(SelectedColor);
-        DialogResult = true;
-        Close();
+        if (_updating) return;
+        if (WallpaperAutoCheckBox.IsChecked == true)
+        {
+            await ExtractWallpaperAccentLiveAsync();
+        }
+        else
+        {
+            _wallpaperPreviewVersion++;
+        }
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    private async void RefreshWallpaperAccentButton_Click(object sender, RoutedEventArgs e)
     {
-        WidgetAppearanceService.ApplyAccentColor(_originalColor);
-        DialogResult = false;
-        Close();
+        await ExtractWallpaperAccentLiveAsync();
+    }
+
+    private async Task ExtractWallpaperAccentLiveAsync()
+    {
+        int previewVersion = ++_wallpaperPreviewVersion;
+        RefreshWallpaperAccentButton.IsEnabled = false;
+        try
+        {
+            Cam16ColorScheme? scheme = await WidgetAppearanceService.ExtractWallpaperSchemeAsync();
+            if (previewVersion == _wallpaperPreviewVersion && scheme is not null)
+            {
+                SetFromColor(scheme.PrimaryAccent, updateLive: false);
+                WidgetAppearanceService.ApplyAccentColor(scheme.PrimaryAccent);
+            }
+        }
+        finally
+        {
+            RefreshWallpaperAccentButton.IsEnabled = true;
+        }
+    }
+
+    private void ApplyButton_Click(object sender, RoutedEventArgs e)
+    {
+        WidgetAppearanceService.SaveAccentPreferences(SelectedColor, WallpaperAutoCheckBox.IsChecked == true);
+        DialogResult = true;
+    }
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _wallpaperPreviewVersion++;
+        if (DialogResult != true)
+        {
+            WidgetAppearanceService.ApplyAccentColor(_originalColor);
+            WidgetAppearanceService.SetAccentFromWallpaper(_originalAccentFromWallpaper);
+        }
+
+        base.OnClosed(e);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

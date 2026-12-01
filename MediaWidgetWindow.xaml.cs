@@ -452,21 +452,27 @@ public partial class MediaWidgetWindow : Window
             ArtistText.TextBrush = GetThemeBrush("TextSecondaryBrush");
             PlaybackStatusText.Foreground = GetThemeBrush("TextSecondaryBrush");
 
-            Color albumAccent = ExtractAlbumAccentColor(image);
-            SolidColorBrush accentBrush = new(albumAccent);
+            Cam16ColorScheme scheme = ColorHarmonyService.ExtractCam16Scheme(image, isWallpaper: false);
+            SolidColorBrush accentBrush = new(scheme.PrimaryAccent);
             accentBrush.Freeze();
 
-            double luminance = (0.299 * albumAccent.R + 0.587 * albumAccent.G + 0.114 * albumAccent.B) / 255.0;
-            SolidColorBrush onAccentBrush = new(luminance > 0.68
-                ? Color.FromRgb(0x10, 0x12, 0x18)
-                : Colors.White);
+            SolidColorBrush onAccentBrush = new(scheme.OnAccentForeground);
             onAccentBrush.Freeze();
+
+            AlbumDimOverlay.Fill = scheme.CreateAlbumDimBrush();
+
+            byte wellAlpha = scheme.HighKeyL75 > 62.0 ? (byte)0x52 : (byte)0x3E;
+            SolidColorBrush wellBrush = new(Color.FromArgb(wellAlpha, 0x08, 0x0A, 0x10));
+            wellBrush.Freeze();
+            SpectrumWellBorder.Background = wellBrush;
 
             PlayPauseButton.Background = accentBrush;
             PlayPauseButton.Foreground = onAccentBrush;
             MediaProgressBar.Foreground = accentBrush;
             SpectrumControl.ClearValue(Controls.SpectrumBarsControl.BarBrushProperty);
-            SpectrumControl.AccentColor = albumAccent;
+            SpectrumControl.AccentColor = scheme.PrimaryAccent;
+            SpectrumControl.SecondaryColor = scheme.SecondaryColor;
+            SpectrumControl.EnableDarkWell = true;
 
             AlbumArtPlaceholder.Visibility = Visibility.Collapsed;
             AutomationProperties.SetName(AlbumArtImage, $"专辑封面：{TitleText.Text}");
@@ -488,6 +494,7 @@ public partial class MediaWidgetWindow : Window
         AlbumBlurBackground.Fill = null;
         AlbumBlurBackground.Visibility = Visibility.Collapsed;
         AlbumDimOverlay.Visibility = Visibility.Collapsed;
+        SpectrumWellBorder.ClearValue(BackgroundProperty);
         TitleText.TextBrush = GetThemeBrush("TextPrimaryBrush");
         ArtistText.TextBrush = GetThemeBrush("TextSecondaryBrush");
         PlaybackStatusText.Foreground = GetThemeBrush("TextMutedBrush");
@@ -496,184 +503,9 @@ public partial class MediaWidgetWindow : Window
         MediaProgressBar.SetResourceReference(ForegroundProperty, "AccentBrush");
         SpectrumControl.ClearValue(Controls.SpectrumBarsControl.BarBrushProperty);
         SpectrumControl.ClearValue(Controls.SpectrumBarsControl.AccentColorProperty);
+        SpectrumControl.ClearValue(Controls.SpectrumBarsControl.SecondaryColorProperty);
         AlbumArtPlaceholder.Visibility = Visibility.Visible;
         AutomationProperties.SetName(AlbumArtImage, "专辑封面：未加载");
-    }
-
-    private static Color ExtractAlbumAccentColor(BitmapSource source)
-    {
-        try
-        {
-            BitmapSource bgra = source.Format == PixelFormats.Bgra32
-                ? source
-                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-
-            int width = bgra.PixelWidth;
-            int height = bgra.PixelHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return WidgetAppearanceService.CurrentAccentColor;
-            }
-
-            int stride = width * 4;
-            byte[] pixels = new byte[stride * height];
-            bgra.CopyPixels(pixels, stride, 0);
-
-            const int hueBins = 24;
-            double[] binWeight = new double[hueBins];
-            double[] binR = new double[hueBins];
-            double[] binG = new double[hueBins];
-            double[] binB = new double[hueBins];
-
-            double fallbackWeight = 0;
-            double fallbackR = 0;
-            double fallbackG = 0;
-            double fallbackB = 0;
-
-            int stepX = Math.Max(1, width / 36);
-            int stepY = Math.Max(1, height / 36);
-
-            for (int y = 0; y < height; y += stepY)
-            {
-                int rowOffset = y * stride;
-                for (int x = 0; x < width; x += stepX)
-                {
-                    int idx = rowOffset + x * 4;
-                    byte b = pixels[idx];
-                    byte g = pixels[idx + 1];
-                    byte r = pixels[idx + 2];
-                    byte a = pixels[idx + 3];
-                    if (a < 128) continue;
-
-                    RgbToHsl(r, g, b, out double h, out double s, out double l);
-
-                    double lumWeight = 1.0 - Math.Abs(l - 0.52) * 1.1;
-                    if (lumWeight < 0.08) lumWeight = 0.08;
-
-                    fallbackWeight += lumWeight;
-                    fallbackR += r * lumWeight;
-                    fallbackG += g * lumWeight;
-                    fallbackB += b * lumWeight;
-
-                    if (s >= 0.14 && l >= 0.10 && l <= 0.90)
-                    {
-                        double w = (0.30 + s * s * 1.80) * lumWeight;
-                        int bin = (int)Math.Floor(h / (360.0 / hueBins)) % hueBins;
-                        if (bin < 0) bin += hueBins;
-                        binWeight[bin] += w;
-                        binR[bin] += r * w;
-                        binG[bin] += g * w;
-                        binB[bin] += b * w;
-                    }
-                }
-            }
-
-            int bestBin = -1;
-            double bestScore = 0;
-            for (int i = 0; i < hueBins; i++)
-            {
-                // Combine with immediate neighbors so colors near a bin edge are not split.
-                int prev = (i + hueBins - 1) % hueBins;
-                int next = (i + 1) % hueBins;
-                double score = binWeight[i] + 0.35 * (binWeight[prev] + binWeight[next]);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestBin = i;
-                }
-            }
-
-            byte rawR;
-            byte rawG;
-            byte rawB;
-            if (bestBin >= 0 && binWeight[bestBin] > 0)
-            {
-                rawR = (byte)Math.Clamp(Math.Round(binR[bestBin] / binWeight[bestBin]), 0, 255);
-                rawG = (byte)Math.Clamp(Math.Round(binG[bestBin] / binWeight[bestBin]), 0, 255);
-                rawB = (byte)Math.Clamp(Math.Round(binB[bestBin] / binWeight[bestBin]), 0, 255);
-            }
-            else if (fallbackWeight > 0)
-            {
-                rawR = (byte)Math.Clamp(Math.Round(fallbackR / fallbackWeight), 0, 255);
-                rawG = (byte)Math.Clamp(Math.Round(fallbackG / fallbackWeight), 0, 255);
-                rawB = (byte)Math.Clamp(Math.Round(fallbackB / fallbackWeight), 0, 255);
-            }
-            else
-            {
-                return WidgetAppearanceService.CurrentAccentColor;
-            }
-
-            RgbToHsl(rawR, rawG, rawB, out double finalH, out double finalS, out double finalL);
-            if (finalS < 0.12)
-            {
-                // Monochrome cover: keep a crisp light silver-white accent.
-                return Color.FromRgb(0xE6, 0xEC, 0xF5);
-            }
-
-            finalS = Math.Clamp(finalS, 0.42, 0.90);
-            finalL = Math.Clamp(finalL, 0.48, 0.72);
-            return HslToRgb(finalH, finalS, finalL);
-        }
-        catch
-        {
-            return WidgetAppearanceService.CurrentAccentColor;
-        }
-    }
-
-    private static void RgbToHsl(byte rByte, byte gByte, byte bByte, out double h, out double s, out double l)
-    {
-        double r = rByte / 255.0;
-        double g = gByte / 255.0;
-        double b = bByte / 255.0;
-        double max = Math.Max(r, Math.Max(g, b));
-        double min = Math.Min(r, Math.Min(g, b));
-        double delta = max - min;
-
-        l = (max + min) * 0.5;
-        if (delta < 1e-6)
-        {
-            h = 0;
-            s = 0;
-            return;
-        }
-
-        s = l > 0.5 ? delta / (2.0 - max - min) : delta / (max + min);
-        if (Math.Abs(max - r) < 1e-6)
-        {
-            h = ((g - b) / delta) + (g < b ? 6.0 : 0.0);
-        }
-        else if (Math.Abs(max - g) < 1e-6)
-        {
-            h = ((b - r) / delta) + 2.0;
-        }
-        else
-        {
-            h = ((r - g) / delta) + 4.0;
-        }
-
-        h *= 60.0;
-    }
-
-    private static Color HslToRgb(double h, double s, double l)
-    {
-        double c = (1.0 - Math.Abs(2.0 * l - 1.0)) * s;
-        double x = c * (1.0 - Math.Abs((h / 60.0) % 2.0 - 1.0));
-        double m = l - c * 0.5;
-
-        double r1;
-        double g1;
-        double b1;
-        if (h < 60) { r1 = c; g1 = x; b1 = 0; }
-        else if (h < 120) { r1 = x; g1 = c; b1 = 0; }
-        else if (h < 180) { r1 = 0; g1 = c; b1 = x; }
-        else if (h < 240) { r1 = 0; g1 = x; b1 = c; }
-        else if (h < 300) { r1 = x; g1 = 0; b1 = c; }
-        else { r1 = c; g1 = 0; b1 = x; }
-
-        return Color.FromRgb(
-            (byte)Math.Clamp(Math.Round((r1 + m) * 255.0), 0, 255),
-            (byte)Math.Clamp(Math.Round((g1 + m) * 255.0), 0, 255),
-            (byte)Math.Clamp(Math.Round((b1 + m) * 255.0), 0, 255));
     }
 
     private static Brush GetThemeBrush(string key)
